@@ -1,734 +1,1257 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { 
-  CheckCircle, 
-  XCircle, 
-  AlertCircle, 
-  Play, 
-  RotateCcw, 
-  BookOpen, 
-  CheckSquare, 
-  ArrowRight,
-  List,
-  Trophy,
-  Activity,
-  TrendingUp,
-  PieChart as PieChartIcon
-} from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip as RechartsTooltip, Legend } from 'recharts';
+// npm install lucide-react recharts firebase
+import React, { useState, useEffect } from 'react';
+import { initializeApp } from 'firebase/app';
+import { getAuth, signInAnonymously } from 'firebase/auth';
+import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
+import { Check, X, Home, ChevronRight, RefreshCw, Bookmark, List, Award, AlertCircle, Play } from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend } from 'recharts';
 
-// --- データ定義 (全21問: 過去問セレクト演習 2-6 経営分析) ---
+// --- Firebase Configuration ---
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+};
 
-const problemData = [
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+const APP_ID = "ManagementAnalysis_QuizApp_2026";
+
+// --- Question Dataset ---
+const QUESTIONS_DATA = [
   {
     id: 1,
-    category: "収益性・安全性分析",
-    question: "X1年度とX2年度の財務諸表に基づき、収益性の動向（総資本営業利益率、売上高営業利益率、総資本回転率）の説明として最も適切なものはどれか。\n\n【X1年度】売上180,000 / 営業利益30,000 / 総資本(期末)130,000\n【X2年度】売上170,000 / 営業利益18,000 / 総資本(期末)120,000",
-    options: [
-      "総資本営業利益率：悪化　売上高営業利益率：悪化　総資本回転率：改善",
-      "総資本営業利益率：悪化　売上高営業利益率：改善　総資本回転率：改善",
-      "総資本営業利益率：改善　売上高営業利益率：悪化　総資本回転率：改善",
-      "総資本営業利益率：改善　売上高営業利益率：改善　総資本回転率：悪化"
-    ],
-    correctAnswer: 0,
-    explanation: `
-      <p class="font-bold mb-2">正解：ア</p>
-      <div class="space-y-2 text-xs">
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">① 総資本営業利益率 (営業利益÷総資本)</p>
-          <p>X1年：30,000 ÷ 130,000 ≒ <strong>23.1%</strong></p>
-          <p>X2年：18,000 ÷ 120,000 ＝ <strong>15.0%</strong></p>
-          <p class="text-red-600">→ 悪化 (低下)</p>
+    title: "問題 1 収益性・安全性分析2",
+    year: "平成25年 第5問（設問1）",
+    type: "収益性分析",
+    context: "次に示す財務諸表に基づいて、収益性の動向に関する説明として最も適切なものはどれか。なお、比率の計算における総資本は年度末の金額を利用する。",
+    hasTables: true,
+    tables: (
+      <div className="space-y-4 my-3 text-xs md:text-sm">
+        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+          <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈貸借対照表〉（単位：千円）</div>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
+                <th className="p-2 border-r border-gray-200">資産の部</th>
+                <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
+                <th className="p-2 border-r border-gray-200 text-right">X2年度末</th>
+                <th className="p-2 border-r border-gray-200">負債・純資産の部</th>
+                <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
+                <th className="p-2 text-right">X2年度末</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">流動資産</td>
+                <td className="p-2 border-r border-gray-200 text-right">35,000</td>
+                <td className="p-2 border-r border-gray-200 text-right">29,000</td>
+                <td className="p-2 border-r border-gray-200">流動負債</td>
+                <td className="p-2 border-r border-gray-200 text-right">16,000</td>
+                <td className="p-2 text-right">15,000</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">固定資産</td>
+                <td className="p-2 border-r border-gray-200 text-right">95,000</td>
+                <td className="p-2 border-r border-gray-200 text-right">91,000</td>
+                <td className="p-2 border-r border-gray-200">固定負債</td>
+                <td className="p-2 border-r border-gray-200 text-right">28,000</td>
+                <td className="p-2 text-right">20,000</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200"></td>
+                <td className="p-2 border-r border-gray-200"></td>
+                <td className="p-2 border-r border-gray-200"></td>
+                <td className="p-2 border-r border-gray-200">純資産</td>
+                <td className="p-2 border-r border-gray-200 text-right">86,000</td>
+                <td className="p-2 text-right">85,000</td>
+              </tr>
+              <tr className="bg-gray-50 font-bold">
+                <td className="p-2 border-r border-gray-200">資産合計</td>
+                <td className="p-2 border-r border-gray-200 text-right">130,000</td>
+                <td className="p-2 border-r border-gray-200 text-right">120,000</td>
+                <td className="p-2 border-r border-gray-200">負債・純資産合計</td>
+                <td className="p-2 border-r border-gray-200 text-right">130,000</td>
+                <td className="p-2 text-right">120,000</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">② 売上高営業利益率 (営業利益÷売上高)</p>
-          <p>X1年：30,000 ÷ 180,000 ≒ <strong>16.7%</strong></p>
-          <p>X2年：18,000 ÷ 170,000 ≒ <strong>10.6%</strong></p>
-          <p class="text-red-600">→ 悪化 (低下)</p>
-        </div>
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">③ 総資本回転率 (売上高÷総資本)</p>
-          <p>X1年：180,000 ÷ 130,000 ≒ <strong>1.38回</strong></p>
-          <p>X2年：170,000 ÷ 120,000 ≒ <strong>1.42回</strong></p>
-          <p class="text-blue-600">→ 改善 (上昇)</p>
+        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+          <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈損益計算書〉（単位：千円）</div>
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
+                <th className="p-2 border-r border-gray-200">科目</th>
+                <th className="p-2 border-r border-gray-200 text-right">X1年度</th>
+                <th className="p-2 text-right">X2年度</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">売上高</td>
+                <td className="p-2 border-r border-gray-200 text-right">180,000</td>
+                <td className="p-2 text-right">170,000</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">営業費用</td>
+                <td className="p-2 border-r border-gray-200 text-right">150,000</td>
+                <td className="p-2 text-right">152,000</td>
+              </tr>
+              <tr className="border-b border-gray-200 bg-gray-50 font-bold">
+                <td className="p-2 border-r border-gray-200">営業利益</td>
+                <td className="p-2 border-r border-gray-200 text-right">30,000</td>
+                <td className="p-2 text-right">18,000</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">支払利息</td>
+                <td className="p-2 border-r border-gray-200 text-right">1,000</td>
+                <td className="p-2 text-right">800</td>
+              </tr>
+              <tr className="border-b border-gray-200 font-bold">
+                <td className="p-2 border-r border-gray-200">経常利益</td>
+                <td className="p-2 border-r border-gray-200 text-right">29,000</td>
+                <td className="p-2 text-right">17,200</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">固定資産売却損</td>
+                <td className="p-2 border-r border-gray-200 text-right">1,000</td>
+                <td className="p-2 text-right">200</td>
+              </tr>
+              <tr className="border-b border-gray-200 font-bold">
+                <td className="p-2 border-r border-gray-200">税引前当期純利益</td>
+                <td className="p-2 border-r border-gray-200 text-right">28,000</td>
+                <td className="p-2 text-right">17,000</td>
+              </tr>
+              <tr className="border-b border-gray-200">
+                <td className="p-2 border-r border-gray-200">法人税等</td>
+                <td className="p-2 border-r border-gray-200 text-right">10,000</td>
+                <td className="p-2 text-right">4,000</td>
+              </tr>
+              <tr className="bg-gray-100 font-bold">
+                <td className="p-2 border-r border-gray-200">当期純利益</td>
+                <td className="p-2 border-r border-gray-200 text-right">18,000</td>
+                <td className="p-2 text-right">13,000</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
-    `
+    ),
+    options: [
+      { id: "ア", text: "総資本営業利益率：悪化 ／ 売上高営業利益率：悪化 ／ 総資本回転率：改善" },
+      { id: "イ", text: "総資本営業利益率：悪化 ／ 売上高営業利益率：改善 ／ 総資本回転率：改善" },
+      { id: "ウ", text: "総資本営業利益率：改善 ／ 売上高営業利益率：悪化 ／ 総資本回転率：改善" },
+      { id: "エ", text: "総資本営業利益率：改善 ／ 売上高営業利益率：改善 ／ 総資本回転率：悪化" }
+    ],
+    answer: "ア",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p className="font-bold text-blue-700">各指標の計算詳細：</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>総資本営業利益率</strong> (営業利益÷総資本×100)<br />X1年度: 30,000÷130,000×100 ＝ 23.1%<br />X2年度: 18,000÷120,000×100 ＝ 15.0% <span className="text-red-500">→ 悪化</span></li>
+          <li><strong>売上高営業利益率</strong> (営業利益÷売上高×100)<br />X1年度: 30,000÷180,000×100 ＝ 16.7%<br />X2年度: 18,000÷170,000×100 ＝ 10.6% <span className="text-red-500">→ 悪化</span></li>
+          <li><strong>総資本回転率</strong> (売上高÷総資本)<br />X1年度: 180,000÷130,000 ＝ 1.38回<br />X2年度: 170,000÷120,000 ＝ 1.42回 <span className="text-green-600">→ 改善</span></li>
+        </ul>
+      </div>
+    )
   },
   {
     id: 2,
-    category: "安全性分析",
-    question: "X1年度とX2年度の財務諸表に基づき、安全性の動向（流動比率、固定長期適合率、負債比率）の説明として最も適切なものはどれか。\n\n【X1】流動資産35,000 / 流動負債16,000 / 固定資産95,000 / 固定負債28,000 / 純資産86,000\n【X2】流動資産29,000 / 流動負債15,000 / 固定資産91,000 / 固定負債20,000 / 純資産85,000",
+    title: "問題 2 収益性・安全性分析2",
+    year: "平成25年 第5問（設問2）",
+    type: "安全性分析",
+    context: "問題1と同じ財務諸表に基づいて、安全性の動向に関する説明として最も適切なものはどれか。",
+    hasTables: false,
     options: [
-      "流動比率：悪化　固定長期適合率：悪化　負債比率：改善",
-      "流動比率：悪化　固定長期適合率：改善　負債比率：改善",
-      "流動比率：改善　固定長期適合率：悪化　負債比率：改善",
-      "流動比率：改善　固定長期適合率：改善　負債比率：悪化"
+      { id: "ア", text: "流動比率：悪化 ／ 固定長期適合率：悪化 ／ 負債比率：改善" },
+      { id: "イ", text: "流動比率：悪化 ／ 固定長期適合率：改善 ／ 負債比率：改善" },
+      { id: "ウ", text: "流動比率：改善 ／ 固定長期適合率：悪化 ／ 負債比率：改善" },
+      { id: "エ", text: "流動比率：改善 ／ 固定長期適合率：改善 ／ 負債比率：悪化" }
     ],
-    correctAnswer: 0,
-    explanation: `
-      <p class="font-bold mb-2">正解：ア</p>
-      <div class="space-y-2 text-xs">
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">① 流動比率 (流動資産÷流動負債) ※高い方が良い</p>
-          <p>X1：35,000 ÷ 16,000 ≒ 219%</p>
-          <p>X2：29,000 ÷ 15,000 ≒ 193%</p>
-          <p class="text-red-600">→ 悪化 (低下)</p>
-        </div>
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">② 固定長期適合率 (固定資産÷(自己資本+固定負債)) ※低い方が良い</p>
-          <p>X1：95,000 ÷ (86,000+28,000) ≒ 83.3%</p>
-          <p>X2：91,000 ÷ (85,000+20,000) ≒ 86.7%</p>
-          <p class="text-red-600">→ 悪化 (上昇)</p>
-        </div>
-        <div class="bg-gray-50 p-2 rounded">
-          <p class="font-bold">③ 負債比率 (負債÷自己資本) ※低い方が良い</p>
-          <p>X1：(16,000+28,000) ÷ 86,000 ≒ 51.2%</p>
-          <p>X2：(15,000+20,000) ÷ 85,000 ≒ 41.2%</p>
-          <p class="text-blue-600">→ 改善 (低下)</p>
+    answer: "ア",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p className="font-bold text-blue-700">各指標の計算詳細：</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>流動比率</strong> (流動資産÷流動負債×100：高い方が良い)<br />X1: 35,000÷16,000×100 ＝ 218.8% ／ X2: 29,000÷15,000×100 ＝ 193.3% <span className="text-red-500">→ 悪化</span></li>
+          <li><strong>固定長期適合率</strong> (固定資産÷(自己資本＋固定負債)×100：低い方が良い)<br />X1: 95,000÷(86,000＋28,000)×100 ＝ 83.3% ／ X2: 91,000÷(85,000＋20,000)×100 ＝ 86.7% <span className="text-red-500">→ 上昇（悪化）</span></li>
+          <li><strong>負債比率</strong> (負債÷自己資本×100：低い方が良い)<br />X1: (16,000＋28,000)÷86,000×100 ＝ 51.2% ／ X2: (15,000＋20,000)÷85,000×100 ＝ 41.2% <span className="text-green-600">→ 低下（改善）</span></li>
+        </ul>
+        <div className="mt-2 bg-yellow-50 p-2 rounded border border-yellow-200">
+          <p className="font-bold text-yellow-800">💡解法のポイント:</p>
+          <p>固定長期適合率が100%未満の優良状態では、必ず流動比率が100%以上になります。このマトリクス構造を意識しましょう。</p>
         </div>
       </div>
-    `
+    )
   },
   {
     id: 3,
-    category: "ROA・ROE",
-    question: "営業利益150、総資産1,500、有利子負債1,000、株主資本500、支払利息50、税率40%とする。\nROA(営業利益ベース)が15%に上昇した場合、ROEは何%になるか。",
-    options: [
-      "17％",
-      "21％",
-      "35％",
-      "39％"
-    ],
-    correctAnswer: 1,
-    explanation: `
-      <p class="font-bold mb-2">正解：イ</p>
-      <div class="bg-blue-50 p-3 rounded text-xs space-y-1">
-        <p><strong>1. 新しい営業利益：</strong></p>
-        <p>1,500 × 15% ＝ 225</p>
-        <p><strong>2. 経常利益(税引前利益)：</strong></p>
-        <p>225 (営業利益) － 50 (支払利息) ＝ 175</p>
-        <p><strong>3. 当期純利益：</strong></p>
-        <p>175 × (1 － 0.4) ＝ 105</p>
-        <p><strong>4. ROE (当期純利益 ÷ 自己資本)：</strong></p>
-        <p>105 ÷ 500 ＝ <strong>21%</strong></p>
+    title: "問題 3 ROA・ROE等式",
+    year: "平成30年 第21問（設問1）",
+    type: "等式分析",
+    context: "以下の損益計算書について、投下資本（総資産1,500百万円＝有利子負債1,000百万円＋株主資本500百万円）を一定とした場合、営業利益が環境変化で変動し、定義されたROA（営業利益÷総資産）が15％に上昇した。このときのROEは何％になるか。",
+    hasTables: true,
+    tables: (
+      <div className="my-3 max-w-xs text-xs md:text-sm">
+        <table className="w-full text-left border border-gray-200 bg-white">
+          <thead>
+            <tr className="bg-gray-100 border-b border-gray-200 font-bold"><th colSpan="2" className="p-2 text-center">損益計算書（初期データ）</th></tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-gray-200"><td className="p-2">営業利益</td><td className="p-2 text-right font-bold">150 百万円</td></tr>
+            <tr className="border-b border-gray-200"><td className="p-2">支払利息</td><td className="p-2 text-right">50 百万円</td></tr>
+            <tr className="border-b border-gray-200"><td className="p-2">税引前利益</td><td className="p-2 text-right font-bold">100 百万円</td></tr>
+            <tr className="border-b border-gray-200"><td className="p-2">税金 (40%)</td><td className="p-2 text-right">40 百万円</td></tr>
+            <tr className="bg-gray-50"><td className="p-2 font-bold">税引後利益</td><td className="p-2 text-right font-bold">60 百万円</td></tr>
+          </tbody>
+        </table>
       </div>
-    `
+    ),
+    options: [
+      { id: "1", text: "17％" },
+      { id: "2", text: "21％" },
+      { id: "3", text: "35％" },
+      { id: "4", text: "39％" }
+    ],
+    answer: "2",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p className="font-bold text-blue-700">ステップ計算解説：</p>
+        <ol className="list-decimal pl-5 space-y-1">
+          <li>新・営業利益 ＝ 総資産 1,500 × ROA 15% ＝ 225百万円</li>
+          <li>新・税引前利益 ＝ 225 － 支払利息 50 ＝ 175百万円</li>
+          <li>新・税引後利益 ＝ 175 × (1 － 0.4) ＝ 105百万円</li>
+          <li>新・ROE ＝ 105 ÷ 株主資本 500 ＝ 21%</li>
+        </ol>
+        <p className="mt-1 font-bold text-indigo-700">💡関係式による検証：</p>
+        <div className="bg-indigo-50 p-2 rounded border border-indigo-100 font-mono text-center">
+          ROE ＝ [ROA ＋ (ROA － i) × (D / E)] × (1 － t)
+        </div>
+        <p className="text-gray-600 text-xs">負債比率(D/E)＝200%、負債利子率(i)＝5%、税率(t)＝40%を代入： [15% + (15% - 5%) × 2] × 0.6 ＝ 35% × 0.6 ＝ 21%</p>
+      </div>
+    )
   },
   {
     id: 4,
-    category: "財務レバレッジ",
-    question: "ROAの変動に対して、ROEの変動を大きくさせる要因として最も適切なものはどれか。",
+    title: "問題 4 ROA・ROE等式",
+    year: "平成30年 第21問（設問2）",
+    type: "等式分析",
+    context: "問題3の財務条件を背景として、ROAの変動に対してROEの変動（レバレッジ効果）を増幅大きくさせる直接的要因として、最も適切なものはどれか。",
+    hasTables: false,
     options: [
-      "安全余裕率",
-      "売上高営業利益率",
-      "負債比率",
-      "流動比率"
+      { id: "1", text: "安全余裕率" },
+      { id: "2", text: "売上高営業利益率" },
+      { id: "3", text: "負債比率" },
+      { id: "4", text: "流動比率" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <p class="text-sm"><strong>財務レバレッジ効果：</strong> 負債比率（D/Eレシオ）が高いほど、ROAの変動がROEに与える影響が増幅されます。</p>
-      <p class="text-xs mt-1 text-gray-500">※負債を利用することで、少ない自己資本で大きな利益（または損失）を生むテコの原理が働きます。</p>
-    `
+    answer: "3",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p>ROEとROAの関係式より、<strong>負債比率 (D / E)</strong> が乗数として効くため、この比率が大きいほどROAの好転・悪化がROEにレバレッジとして拡大して投影されます。よって正解は 負債比率（選択肢ウ）となります。</p>
+      </div>
+    )
   },
   {
     id: 5,
-    category: "財務比率への影響",
-    question: "長期借入金により資金を調達し、その全額を設備投資（固定資産の取得）に使用した。この場合の財務比率への影響として適切な組み合わせはどれか。\n\nａ 固定比率は不変である。\nｂ 自己資本比率は悪化する。\nｃ 当座比率は悪化する。\nｄ 流動比率は不変である。",
+    title: "問題 5 長期借入金による設備投資の影響",
+    year: "平成29年 第12問",
+    type: "比率動向分析",
+    context: "長期借入金により資金を調達し、その全額を新規の生産設備の取得（設備投資）に使用した。他の条件を一定とするとき、財務比率への影響記述として最も適切な組み合わせを選べ。\n\na.固定比率は不変である。\nb.自己資本比率は悪化する。\nc.当座比率は悪化する。\nd.流動比率は不変である。",
+    hasTables: false,
     options: [
-      "ａとｂ",
-      "ａとｃ",
-      "ａとｄ",
-      "ｂとｃ",
-      "ｂとｄ"
+      { id: "1", text: "a と b" },
+      { id: "2", text: "a と c" },
+      { id: "3", text: "a と d" },
+      { id: "4", text: "b と c" },
+      { id: "5", text: "b と d" }
     ],
-    correctAnswer: 4,
-    explanation: `
-      <p class="font-bold mb-2">正解：オ (bとd)</p>
-      <div class="text-xs space-y-2">
-        <p><strong>取引の影響：</strong> (借) 固定資産 / (貸) 長期借入金</p>
-        <ul class="list-disc pl-4 space-y-1">
-          <li><strong>a × 固定比率 (固定資産÷自己資本)：</strong> 分子が増えるので悪化（上昇）します。</li>
-          <li><strong>b ○ 自己資本比率 (自己資本÷総資本)：</strong> 分母（総資本）が増えるので悪化（低下）します。</li>
-          <li><strong>c × 当座比率 (当座資産÷流動負債)：</strong> 両方変わらないので不変です。</li>
-          <li><strong>d ○ 流動比率 (流動資産÷流動負債)：</strong> 両方変わらないので不変です。</li>
+    answer: "5",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p className="font-bold text-blue-700">取引のBSへの影響思考：</p>
+        <p>長期借入金調達により「固定負債↑」、設備取得により「固定資産↑」（同額増）。</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>a (固定比率):</strong> 固定資産↑ / 自己資本(不変) ⇒ 上昇するため【悪化・変動】。</li>
+          <li><strong>b (自己資本比率):</strong> 自己資本(不変) / 総資本↑ ⇒ 低下するため【適切（悪化する）】。</li>
+          <li><strong>c, d (当座・流動比率):</strong> 流動資産・当座資産・流動負債いずれも不変 ⇒ 比率は【流動比率は不変で適切、当座比率悪化は不適切】。</li>
         </ul>
+        <p>したがって適切なものは <strong>bとd</strong>（選択肢オ）となります。</p>
       </div>
-    `
+    )
   },
   {
     id: 6,
-    category: "固定比率",
-    question: "以下のデータに基づき、20X2年の固定比率を求めよ。\n・純資産：資本金50,000 + 利益剰余金40,000 = 90,000\n・固定資産：建物・備品 108,000",
+    title: "問題 6 固定比率の算出",
+    year: "令和元年 第11問",
+    type: "計算問題",
+    context: "提示された貸借対照表に基づいて、20X2年の「固定比率」の値として最も適切なものを算出しなさい。",
+    hasTables: true,
+    tables: (
+      <div className="space-y-2 my-3 text-xs md:text-sm">
+        <div className="border border-gray-200 bg-white rounded overflow-hidden">
+          <table className="w-full text-left">
+            <thead className="bg-gray-100 font-bold border-b border-gray-200">
+              <tr>
+                <th className="p-2">資産</th><th className="p-2 text-right">20X1年</th><th className="p-2 text-right">20X2年</th>
+                <th className="p-2">負債・純資産</th><th className="p-2 text-right">20X1年</th><th className="p-2 text-right">20X2年</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b border-gray-200"><td>現金預金</td><td className="text-right">11,000</td><td className="text-right">12,000</td><td>買掛金</td><td className="text-right">40,000</td><td className="text-right">60,000</td></tr>
+              <tr className="border-b border-gray-200"><td>売掛金</td><td className="text-right">34,000</td><td className="text-right">38,000</td><td>長期借入金</td><td className="text-right">40,000</td><td className="text-right">50,000</td></tr>
+              <tr className="border-b border-gray-200"><td>商品</td><td className="text-right">35,000</td><td className="text-right">42,000</td><td>資本金</td><td className="text-right">50,000</td><td className="text-right">50,000</td></tr>
+              <tr className="border-b border-gray-200"><td>建物・備品</td><td className="text-right">80,000</td><td className="text-right">108,000</td><td>利益剰余金</td><td className="text-right">30,000</td><td className="text-right">40,000</td></tr>
+              <tr className="bg-gray-50 font-bold"><td>合計</td><td className="text-right">160,000</td><td className="text-right">200,000</td><td>合計</td><td className="text-right">160,000</td><td className="text-right">200,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    ),
     options: [
-      "54％",
-      "77％",
-      "120％",
-      "216％"
+      { id: "1", text: "54％" },
+      { id: "2", text: "77％" },
+      { id: "3", text: "120％" },
+      { id: "4", text: "216％" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <p class="text-xs mb-1">固定比率 ＝ 固定資産 ÷ 自己資本 × 100</p>
-      <p class="text-xs font-mono">108,000 ÷ (50,000 + 40,000) × 100 ＝ <strong>120%</strong></p>
-      <p class="text-xs mt-2 text-gray-500">※100%を超えているため、固定資産の一部を借金で賄っている状態です。</p>
-    `
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p><strong>固定比率の公式:</strong> 固定資産 ÷ 自己資本</p>
+        <p>20X2年の固定資産（建物・備品）＝ 108,000千円</p>
+        <p>20X2年の自己資本（資本金 50,000 ＋ 利益剰余金 40,000）＝ 90,000千円</p>
+        <p className="font-bold text-blue-700">計算: 108,000 ÷ 90,000 ＝ 1.20 → 120%</p>
+      </div>
+    )
   },
   {
     id: 7,
-    category: "資金使途と比率",
-    question: "余剰現金の使途として「D案：新規設備購入」と「E案：長期借入金返済」を比較検討している。影響として適切な記述はどれか。",
+    title: "問題 7 余剰現金の使途比較（安全性分析）",
+    year: "令和5年 第11問",
+    type: "比率動向分析",
+    context: "余剰現金の使途として、新規設備の購入(D案)と長期借入金の返済(E案)を比較検討している。他の条件を一定とするとき、財務諸表・比率への影響として適切な記述を選べ。",
+    hasTables: false,
     options: [
-      "固定長期適合率は、D案では悪化するが、E案では改善する。",
-      "自己資本比率は、D案では不変であるが、E案では改善する。",
-      "総資産は、D案、E案ともに不変である。",
-      "流動比率は、D案では悪化するが、E案では改善する。"
+      { id: "1", text: "固定長期適合率は、D案では悪化するが、E案では改善する。" },
+      { id: "2", text: "自己資本比率は、D案では不変であるが、E案では改善する。" },
+      { id: "3", text: "総資産は、D案、E案ともに不変である。" },
+      { id: "4", text: "流動比率は、D案では悪化するが、E案では改善する。" }
     ],
-    correctAnswer: 1,
-    explanation: `
-      <p class="font-bold mb-2">正解：イ</p>
-      <div class="text-xs space-y-1">
-        <p><strong>D案 (現金↓ 固定資産↑)：</strong> 総資産不変。自己資本比率は不変。</p>
-        <p><strong>E案 (現金↓ 固定負債↓)：</strong> 総資産減少。自己資本はそのままなので、総資産に占める割合（自己資本比率）は<strong>改善（上昇）</strong>します。</p>
+    answer: "2",
+    explanation: (
+      <div className="space-y-2 text-xs md:text-sm">
+        <p className="font-bold text-blue-700">各案の変動要因詳細解説：</p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li><strong>D案(設備購入):</strong> 現金(流動)↓、設備(固定)↑。総資産不変。純資産・負債不変。</li>
+          <li><strong>E案(借入返済):</strong> 現金(流動)↓、長期借入金(固定負債)↓。総資産減。純資産不変。</li>
+        </ul>
+        <p><strong>自己資本比率基準:</strong> 純資産÷総資本。D案は両者不変で比率一定。E案は総資本が減少するため比率は【改善】する。よって選択肢イが正しい。</p>
       </div>
-    `
+    )
   },
   {
     id: 8,
-    category: "固定長期適合率",
-    question: "固定資産110,000、株主資本66,000、固定負債34,000の場合、固定長期適合率はいくらか。",
+    title: "問題 8 固定長期適合率の計算",
+    year: "令和3年 第10問(1)",
+    type: "計算問題",
+    context: "提示された貸借対照表（2020年度末）データより、「固定長期適合率」として最も適切な値を求めよ。",
+    hasTables: true,
+    tables: (
+      <div className="my-3 max-w-sm text-xs md:text-sm border border-gray-200 bg-white rounded overflow-hidden">
+        <table className="w-full text-left">
+          <thead className="bg-gray-100 font-bold"><tr><th colSpan="2" className="p-2 text-center">2020年度末 要約BSデータ</th></tr></thead>
+          <tbody>
+            <tr className="border-b"><td className="p-2">流動資産</td><td className="p-2 text-right">40,000 千円</td></tr>
+            <tr className="border-b"><td className="p-2">固定資産</td><td className="p-2 text-right font-bold">110,000 千円</td></tr>
+            <tr className="border-b"><td className="p-2">流動負債</td><td className="p-2 text-right">50,000 千円</td></tr>
+            <tr className="border-b"><td className="p-2">固定負債</td><td className="p-2 text-right font-bold">34,000 千円</td></tr>
+            <tr className="bg-gray-50"><td className="p-2 font-bold">純資産（株主資本）</td><td className="p-2 text-right font-bold">66,000 千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+    ),
     options: [
-      "60%",
-      "110%",
-      "150%",
-      "167%"
+      { id: "1", text: "60%" },
+      { id: "2", text: "110%" },
+      { id: "3", text: "150%" },
+      { id: "4", text: "167%" }
     ],
-    correctAnswer: 1,
-    explanation: `
-      <p class="font-bold mb-2">正解：イ</p>
-      <p class="text-xs mb-1">固定長期適合率 ＝ 固定資産 ÷ (自己資本 ＋ 固定負債) × 100</p>
-      <p class="text-xs font-mono">110,000 ÷ (66,000 ＋ 34,000) × 100 ＝ <strong>110%</strong></p>
-    `
+    answer: "2",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p><strong>公式:</strong> 固定資産 ÷ (自己資本 ＋ 固定負債) × 100</p>
+        <p>計算: 110,000 ÷ (66,000 ＋ 34,000) × 100 ＝ 110,000 ÷ 100,000 × 100 ＝ <strong>110%</strong></p>
+      </div>
+    )
   },
   {
     id: 9,
-    category: "インタレスト・カバレッジ",
-    question: "営業利益10,000、受取利息4,000、支払利息1,000の場合、インタレスト・カバレッジ・レシオは何倍か。",
+    title: "問題 9 インタレスト・カバレッジ・レシオ",
+    year: "令和3年 第10問(2)",
+    type: "計算問題",
+    context: "問題8と同じ財務諸表（2020年度：営業利益10,000千円、受取利息4,000千円、支払利息1,000千円）より、「インタレスト・カバレッジ・レシオ」の適切な数値を計算しなさい。",
+    hasTables: false,
     options: [
-      "4倍",
-      "11倍",
-      "12倍",
-      "14倍"
+      { id: "1", text: "4倍" },
+      { id: "2", text: "11倍" },
+      { id: "3", text: "12倍" },
+      { id: "4", text: "14倍" }
     ],
-    correctAnswer: 3,
-    explanation: `
-      <p class="font-bold mb-2">正解：エ</p>
-      <p class="text-xs mb-1">インタレスト・カバレッジ・レシオ ＝ (営業利益 ＋ 受取利息配当金) ÷ 支払利息</p>
-      <p class="text-xs font-mono">(10,000 ＋ 4,000) ÷ 1,000 ＝ <strong>14倍</strong></p>
-    `
+    answer: "4",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p><strong>公式:</strong> (営業利益 ＋ 受取利息 ＋ 受取配当金) ÷ (支払利息 ＋ 割引料)</p>
+        <p>計算: (10,000 ＋ 4,000 ＋ 0) ÷ (1,000 ＋ 0) ＝ 14,000 ÷ 1,000 ＝ <strong>14倍</strong></p>
+      </div>
+    )
   },
   {
     id: 10,
-    category: "インタレスト・カバレッジ",
-    question: "営業利益20,000、受取家賃9,500、支払利息1,500の場合、インタレスト・カバレッジ・レシオとして最も適切なものはどれか。",
+    title: "問題 10 インタレスト・カバレッジ・レシオ2",
+    year: "平成27年 第11問",
+    type: "計算問題",
+    context: "提示された財務データ（平成X5年度：営業利益20,000千円、受取家賃9,500千円、支払利息1,500千円）における、インタレスト・カバレッジ・レシオの正確な回答を選択してください。",
+    hasTables: false,
     options: [
-      "13.3％",
-      "20.2％",
-      "13.3倍",
-      "20.2倍"
+      { id: "1", text: "13.3％" },
+      { id: "2", text: "20.2％" },
+      { id: "3", text: "13.3倍" },
+      { id: "4", text: "20.2倍" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <div class="text-xs space-y-1">
-        <p><strong>計算式：</strong> (営業利益＋受取家賃等) ÷ 支払利息</p>
-        <p>(20,000 ＋ 9,500) ÷ 1,500 ＝ 19.66...倍 ？？</p>
-        <p class="text-red-500 font-bold">訂正：事業利益の定義</p>
-        <p>一般的には「受取利息・配当金」を加えますが、本問の解説では「受取家賃」は含めず、営業利益のみ、あるいは受取利息がないため営業利益だけで計算している可能性があります。</p>
-        <p>もし (20,000) ÷ 1,500 = 13.33倍 となります。</p>
-        <p>※本問(平成27年第11問)では受取家賃を含めず計算するのが正解のようです。</p>
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p><strong>計算式適用:</strong> 営業利益 20,000 ÷ 支払利息 1,500 ＝ 13.33...倍</p>
+        <p className="text-xs text-red-600">※受取家賃は「受取利息・配当金」ではないため分子に加算しません。また単位は「倍」です。％のトラップに注意！</p>
       </div>
-    `
+    )
   },
   {
     id: 11,
-    category: "生産性分析",
-    question: "付加価値率に変化がなく、従業員数が30人から32人へ増加。売上高が1,000から1,200へ増加したとき、生産性の変化として適切な記述はどれか。",
+    title: "問題 11 生産性分析（労働生産性）",
+    year: "平成24年 第10問（設問1）",
+    type: "生産性分析",
+    context: "付加価値率に前期・当期で変化がなく、平均従業員数が前期30人→当期32人に推移した。比較PLより売上高が前期1,000百万円→当期1,200百万円に成長したとき、生産性の指標動向として適切なものはどれか。",
+    hasTables: false,
     options: [
-      "従業員1人当たり売上高が上昇し、付加価値労働生産性が上昇した。",
-      "従業員1人当たり売上高が上昇し、付加価値労働生産性が低下した。",
-      "従業員1人当たり売上高が低下し、付加価値労働生産性が上昇した。",
-      "従業員1人当たり売上高が低下し、付加価値労働生産性が低下した。"
+      { id: "1", text: "従業員1人当たり売上高が上昇し、付加価値労働生産性が上昇した。" },
+      { id: "2", text: "従業員1人当たり売上高が上昇し、付加価値労働生産性が低下した。" },
+      { id: "3", text: "従業員1人当たり売上高が低下し、付加価値労働生産性が上昇した。" },
+      { id: "4", text: "従業員1人当たり売上高が低下し, 付加価値労働生産性が低下した。" }
     ],
-    correctAnswer: 0,
-    explanation: `
-      <p class="font-bold mb-2">正解：ア</p>
-      <div class="text-xs space-y-1">
-        <p><strong>1人当たり売上高：</strong></p>
-        <p>前期：1,000 ÷ 30 ≒ 33.3</p>
-        <p>当期：1,200 ÷ 32 ＝ 37.5 (上昇)</p>
-        <p><strong>労働生産性：</strong></p>
-        <p>労働生産性 ＝ 1人当たり売上高 × 付加価値率</p>
-        <p>付加価値率が不変で、1人当たり売上が上昇したので、労働生産性も<strong>上昇</strong>します。</p>
+    answer: "1",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・前期の1人当たり売上高：1,000 ÷ 30 ＝ 33.3百万円</p>
+        <p>・当期の1人当たり売上高：1,200 ÷ 32 ＝ 37.5百万円 <span className="text-green-600">(上昇)</span></p>
+        <p>付加価値労働生産性 ＝ 付加価値率 × 従業員1人当たり売上高。比率不変・1人当り売上上昇のため、労働生産性も<strong>上昇</strong>します。</p>
       </div>
-    `
+    )
   },
   {
     id: 12,
-    category: "成長性分析",
-    question: "売上高：前々期950→前期1,000→当期1,200。経常利益：前々期133→前期130→当期120。成長性の変化として適切な記述はどれか。",
+    title: "問題 12 成長性分析（成長率期間比較）",
+    year: "平成24年 第10問（設問2）",
+    type: "成長性分析",
+    context: "前々期の売上高950百万円、経常利益133百万円。前期売上1,000百万円、経常130百万円。当期売上1,200百万円、経常120百万円である場合の、それぞれの成長性変化を判定せよ。",
+    hasTables: false,
     options: [
-      "売上高と経常利益の成長性が上昇した。",
-      "売上高と経常利益の成長性が低下した。",
-      "売上高の成長性は上昇し、経常利益の成長性は低下した。",
-      "売上高の成長性は低下し、経常利益の成長性は上昇した。"
+      { id: "1", text: "売上高と経常利益の成長性が上昇した。" },
+      { id: "2", text: "売上高と経常利益の成長性が低下した。" },
+      { id: "3", text: "売上高の成長性は上昇し、経常利益の成長性は低下した。" },
+      { id: "4", text: "売上高の成長性は低下し、経常利益の成長性は上昇した。" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <div class="text-xs space-y-1">
-        <p><strong>売上高成長率：</strong></p>
-        <p>前期：(1000-950)/950 ≒ 5.3%</p>
-        <p>当期：(1200-1000)/1000 ＝ 20.0% (上昇)</p>
-        <p><strong>経常利益成長率：</strong></p>
-        <p>前期：(130-133)/133 ≒ △2.3%</p>
-        <p>当期：(120-130)/130 ≒ △7.7% (さらに低下)</p>
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・売上高成長率：[前→期] 50÷950＝5.3% ⇒ [期→当] 200÷1,000＝20.0% <span className="text-green-600">(上昇)</span></p>
+        <p>・経常利益成長率：[前→期] -3÷133＝-2.3% ⇒ [期→当] -10÷130＝-7.7% <span className="text-red-500">(低下)</span></p>
       </div>
-    `
+    )
   },
   {
     id: 13,
-    category: "損益分岐点分析",
-    question: "損益分岐点分析に関する記述として、最も適切なものはどれか。",
+    title: "問題 13 損益分岐点分析（CVPの基本性質）",
+    year: "令和3年 第12問",
+    type: "CVP分析",
+    context: "損益分岐点分析（CVP）に関する記述として、概念・公式上最も適切な性質を示す選択肢はどれか。",
+    hasTables: false,
     options: [
-      "安全余裕率は、損益分岐点比率の逆数である。",
-      "損益分岐点売上高は、固定費を変動費率で除して求められる。",
-      "損益分岐点比率は小さいほど赤字になるリスクが低い。",
-      "目標利益達成のための売上高は、損益分岐点売上高に目標利益を加算して求められる。"
+      { id: "1", text: "安全余裕率は、損益分岐点比率の逆数である。" },
+      { id: "2", text: "損益分岐点売上高は、固定費を変動費率で除して求められる。" },
+      { id: "3", text: "損益分岐点比率は小さいほど赤字になるリスクが低い。" },
+      { id: "4", text: "目標利益達成のための売上高は、損益分岐点売上高に目標利益を加算して求められる。" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <ul class="text-xs space-y-1">
-        <li>ア ×：安全余裕率 ＝ 1 － 損益分岐点比率 です。</li>
-        <li>イ ×：固定費を「1－変動費率（限界利益率）」で除して求めます。</li>
-        <li>ウ ○：損益分岐点が低い（＝早く黒字になる）ほど安全性が高く、リスクは低いです。</li>
-        <li>エ ×：(固定費＋目標利益) ÷ 限界利益率 で求めます。</li>
-      </ul>
-    `
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>損益分岐点比率は、実際の売上に対する分岐点位置の割合なので、<strong>値が小さいほど損益安全クッションが厚く、赤字リスクが低い</strong>ため適切です（ウが正解）。</p>
+        <p className="text-gray-500 text-xs">※安全余裕率＝1－損益分岐点比率の関係です。逆数ではありません。</p>
+      </div>
+    )
   },
   {
     id: 14,
-    category: "直接原価計算",
-    question: "販売単価1,000円、販売量800個。変動費単価合計600円、固定費合計250,000円。直接原価計算による営業利益はいくらか。",
+    title: "問題 14 直接原価計算による営業利益",
+    year: "令和4年 第12問（設問1）",
+    type: "計算問題",
+    context: "資料（単価1,000円、販売量800個、1個当たり変動製造費500円、変動販売費100円、固定製造間接費200,000円、固定販管費50,000円）に基づき、直接原価計算上の営業利益を求めよ。",
+    hasTables: false,
     options: [
-      "30,000円",
-      "0円",
-      "70,000円",
-      "110,000円"
+      { id: "1", text: "30,000円" },
+      { id: "2", text: "0円" },
+      { id: "3", text: "70,000円" },
+      { id: "4", text: "110,000円" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <div class="text-xs space-y-1">
-        <p>売上高：1,000 × 800 ＝ 800,000</p>
-        <p>変動費：600 × 800 ＝ 480,000</p>
-        <p>貢献利益：320,000</p>
-        <p>固定費：250,000</p>
-        <p>営業利益：320,000 － 250,000 ＝ <strong>70,000円</strong></p>
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・売上高 ＝ 1,000円 × 800個 ＝ 800,000円</p>
+        <p>・総変動費 ＝ (240+160+100+100) × 800 ＝ 480,000円</p>
+        <p>・総固定費 ＝ 200,000 ＋ 50,000 ＝ 250,000円</p>
+        <p className="font-bold text-blue-700">営業利益 ＝ 800,000 － 480,000 － 250,000 ＝ 70,000円</p>
       </div>
-    `
+    )
   },
   {
     id: 15,
-    category: "損益分岐点売上高",
-    question: "販売単価1,000円、変動費単価600円、固定費250,000円の場合、損益分岐点売上高はいくらか。",
+    title: "問題 15 損益分岐点売上高の算出",
+    year: "令和4年 第12問（設問2）",
+    type: "計算問題",
+    context: "問題14と同じ原価資料に基づいて、この工場の「損益分岐点売上高」を算出しなさい。",
+    hasTables: false,
     options: [
-      "400,000円",
-      "500,000円",
-      "625,000円",
-      "800,000円"
+      { id: "1", text: "400,000円" },
+      { id: "2", text: "500,000円" },
+      { id: "3", text: "625,000円" },
+      { id: "4", text: "800,000円" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <div class="text-xs space-y-1">
-        <p><strong>変動費率：</strong> 600 ÷ 1,000 ＝ 0.6</p>
-        <p><strong>損益分岐点売上高：</strong></p>
-        <p>固定費 ÷ (1 － 変動費率)</p>
-        <p>250,000 ÷ (1 － 0.6) ＝ 250,000 ÷ 0.4 ＝ <strong>625,000円</strong></p>
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・変動費率 ＝ 480,000 ÷ 800,000 ＝ 60% (0.6)</p>
+        <p>・損益分岐点売上高 ＝ 固定費 250,000 ÷ (1 － 0.6) ＝ 250,000 ÷ 0.4 ＝ <strong>625,000円</strong></p>
       </div>
-    `
+    )
   },
   {
     id: 16,
-    category: "安全余裕率",
-    question: "売上高20,000、変動費合計8,000(製造5000+販売3000)、固定費合計10,800の場合、安全余裕率はいくらか。",
+    title: "問題 16 安全余裕率の計算（複合情報）",
+    year: "平成25年 第8問",
+    type: "計算問題",
+    context: "A社の売上高20,000千円、変動製造費用5,000千円、固定製造費用9,000千円、変動販売費3,000千円、固定販売費800千円、一般管理費（全て固定費）1,000千円。この時の安全余裕率を求めよ。",
+    hasTables: false,
     options: [
-      "10.0 ％",
-      "10.9 ％",
-      "25.0 ％",
-      "28.0 ％"
+      { id: "1", text: "10.0 ％" },
+      { id: "2", text: "10.9 ％" },
+      { id: "3", text: "25.0 ％" },
+      { id: "4", text: "28.0 ％" }
     ],
-    correctAnswer: 0,
-    explanation: `
-      <p class="font-bold mb-2">正解：ア</p>
-      <div class="text-xs space-y-1">
-        <p>1. 変動費率：8,000 ÷ 20,000 ＝ 0.4</p>
-        <p>2. 損益分岐点：10,800 ÷ (1 - 0.4) ＝ 18,000</p>
-        <p>3. 安全余裕率：(20,000 - 18,000) ÷ 20,000 ＝ <strong>10.0%</strong></p>
+    answer: "1",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>1. 総変動費 ＝ 5,000 ＋ 3,000 ＝ 8,000千円 ⇒ 変動費率 ＝ 8,000 ÷ 20,000 ＝ 0.4</p>
+        <p>2. 総固定費 ＝ 9,000 ＋ 800 ＋ 1,000 ＝ 10,800千円</p>
+        <p>3. 分岐点売上 ＝ 10,800 ÷ (1 － 0.4) ＝ 18,000千円</p>
+        <p>4. 安全余裕率 ＝ (20,000 － 18,000) ÷ 20,000 × 100 ＝ <strong>10.0%</strong></p>
       </div>
-    `
+    )
   },
   {
     id: 17,
-    category: "損益分岐点売上高",
-    question: "今期の売上高28,000、変動費15,400、固定費9,000。損益分岐点売上高はいくらか。",
+    title: "問題 17 今期の損益分岐点売上高",
+    year: "平成27年 第10問（設問1）",
+    type: "計算問題",
+    context: "要約PL（今期売上28,000千円、変動費15,400千円、固定費9,000千円）に基づいて、今期の損益分岐点売上高を計算せよ。",
+    hasTables: false,
     options: [
-      "12,000 千円",
-      "16,400 千円",
-      "18,000 千円",
-      "20,000 千円"
+      { id: "1", text: "12,000 千円" },
+      { id: "2", text: "16,400 千円" },
+      { id: "3", text: "18,000 千円" },
+      { id: "4", text: "20,000 千円" }
     ],
-    correctAnswer: 3,
-    explanation: `
-      <p class="font-bold mb-2">正解：エ</p>
-      <div class="text-xs space-y-1">
-        <p>1. 変動費率：15,400 ÷ 28,000 ＝ 0.55</p>
-        <p>2. 損益分岐点：9,000 ÷ (1 - 0.55) ＝ 9,000 ÷ 0.45 ＝ <strong>20,000</strong></p>
+    answer: "4",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・今期の変動費率 ＝ 15,400 ÷ 28,000 ＝ 0.55</p>
+        <p>・分岐点売上高 ＝ 9,000 ÷ (1 － 0.55) ＝ 9,000 ÷ 0.45 ＝ <strong>20,000千円</strong></p>
       </div>
-    `
+    )
   },
   {
     id: 18,
-    category: "損益分岐点比率",
-    question: "前期の損益分岐点比率75.0%に対し、今期は71.4%に改善した。その要因として適切な記述はどれか。(前期：売上24,000/変動費14,400/固定費7,200)",
+    title: "問題 18 損益分岐点比率の要因分析",
+    year: "平成27年 第10問（設問2）",
+    type: "CVP分析",
+    context: "問題17の時系列データ（前期売上24,000千円、変動費14,400千円、固定費7,200千円）と比較し、今期の損益分岐点比率の変化理由として最も適切な説明を選べ。",
+    hasTables: false,
     options: [
-      "損益分岐点比率が前期よりも悪化したのは、固定費の増加による。",
-      "損益分岐点比率が前期よりも悪化したのは、変動費率の低下による。",
-      "損益分岐点比率が前期よりも改善されたのは、固定費の増加による。",
-      "損益分岐点比率が前期よりも改善されたのは、変動費率の低下による。"
+      { id: "1", text: "損益分岐点比率が前期よりも悪化したのは、固定費の増加による。" },
+      { id: "2", text: "損益分岐点比率が前期よりも悪化したのは、変動費率の低下による。" },
+      { id: "3", text: "損益分岐点比率が前期よりも改善されたのは、固定費の増加による。" },
+      { id: "4", text: "損益分岐点比率が前期よりも改善されたのは、変動費率の低下による。" }
     ],
-    correctAnswer: 3,
-    explanation: `
-      <p class="font-bold mb-2">正解：エ</p>
-      <div class="text-xs space-y-1">
-        <p><strong>前期変動費率：</strong> 14,400 ÷ 24,000 ＝ 0.60</p>
-        <p><strong>今期変動費率：</strong> 15,400 ÷ 28,000 ＝ 0.55</p>
-        <p>変動費率が低下したことで、限界利益率が上がり、損益分岐点が下がった（改善した）といえます。</p>
+    answer: "4",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>前期の分岐点比率は75.0%、今期は71.4%に低下しているため【改善】。その主要因は、前期の変動費率0.60から今期0.55へと<strong>変動費率が低下したこと</strong>によります。</p>
       </div>
-    `
+    )
   },
   {
     id: 19,
-    category: "損益分岐点売上高",
-    question: "当期の売上2,400万、変動費960万、固定費1,200万。当期の損益分岐点売上高はいくらか。",
+    title: "問題 19 当期の損益分岐点売上高（選択利用）",
+    year: "令和2年 第21問",
+    type: "計算問題",
+    context: "G社の要約PLデータ（当期売上2,400万円、変動費960万円、固定費1,200万円）より当期の損益分岐点売上高を算出せよ。",
+    hasTables: false,
     options: [
-      "1,600万円",
-      "1,800万円",
-      "2,000万円",
-      "3,000万円"
+      { id: "1", text: "1,600万円" },
+      { id: "2", text: "1,800万円" },
+      { id: "3", text: "2,000万円" },
+      { id: "4", text: "3,000万円" }
     ],
-    correctAnswer: 2,
-    explanation: `
-      <p class="font-bold mb-2">正解：ウ</p>
-      <div class="text-xs space-y-1">
-        <p>1. 変動費率：960 ÷ 2,400 ＝ 0.4 (40%)</p>
-        <p>2. 損益分岐点：1,200 ÷ (1 - 0.4) ＝ 1,200 ÷ 0.6 ＝ <strong>2,000万円</strong></p>
+    answer: "3",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・当期変動費率 ＝ 960 ÷ 2,400 ＝ 40%</p>
+        <p>・損益分岐点売上高 ＝ 1,200 ÷ (1 － 0.40) ＝ 1,200 ÷ 0.6 ＝ <strong>2,000万円</strong></p>
       </div>
-    `
+    )
   },
   {
     id: 20,
-    category: "目標売上高",
-    question: "売上240,000、変動費96,000(率0.4)、固定費104,000。目標営業利益55,000を達成するために必要な売上高はいくらか。",
+    title: "問題 20 目標営業利益達成のための目標売上高",
+    year: "本年(平成30年) 第11問（設問1）",
+    type: "計算問題",
+    context: "現行PL（売上240,000千円、固定費104,000千円、変動費96,000千円、変動費率40%）。次期の目標営業利益を55,000千円に設定した場合、達成に必要な目標売上高を算出しなさい。",
+    hasTables: false,
     options: [
-      "255,000千円",
-      "265,000千円",
-      "280,000千円",
-      "330,000千円"
+      { id: "1", text: "255,000千円" },
+      { id: "2", text: "265,000千円" },
+      { id: "3", text: "280,000千円" },
+      { id: "4", text: "330,000千円" }
     ],
-    correctAnswer: 1,
-    explanation: `
-      <p class="font-bold mb-2">正解：イ</p>
-      <div class="text-xs space-y-1">
-        <p>目標売上高 ＝ (固定費 ＋ 目標利益) ÷ (1 － 変動費率)</p>
-        <p>(104,000 ＋ 55,000) ÷ (1 － 0.4)</p>
-        <p>＝ 159,000 ÷ 0.6 ＝ <strong>265,000千円</strong></p>
+    answer: "2",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p><strong>目標売上高公式:</strong> (固定費 ＋ 目標利益) ÷ (1 － 変動費率)</p>
+        <p>計算: (104,000 ＋ 55,000) ÷ (1 － 0.40) ＝ 159,000 ÷ 0.6 ＝ <strong>265,000千円</strong></p>
       </div>
-    `
+    )
   },
   {
     id: 21,
-    category: "損益シミュレーション",
-    question: "固定費を2,000削減(104,000→102,000)、販売単価を190円に値下げ、販売数量1,400千個になった場合の予想営業利益はいくらか。(変動費単価80円は変わらず)",
+    title: "問題 21 利益計画と多要素シミュレーション",
+    year: "本年(平成30年) 第11問（設問2）",
+    type: "シミュレーション",
+    context: "固定費を2,000千円削減（新:102,000千円）、販売価格を190円に引き下げ、これにより数量が1,400千個へ増加すると予測される場合の、次期予想営業利益を求めよ（※1個当たり変動費80円は不変）。",
+    hasTables: false,
     options: [
-      "52,000千円",
-      "57,600千円",
-      "68,000千円",
-      "72,800千円"
+      { id: "1", text: "52,000千円" },
+      { id: "2", text: "57,600千円" },
+      { id: "3", text: "68,000千円" },
+      { id: "4", text: "72,800千円" }
     ],
-    correctAnswer: 0,
-    explanation: `
-      <p class="font-bold mb-2">正解：ア</p>
-      <div class="text-xs space-y-1">
-        <p>売上高：190円 × 1,400 ＝ 266,000</p>
-        <p>変動費：80円 × 1,400 ＝ 112,000</p>
-        <p>限界利益：154,000</p>
-        <p>固定費：102,000</p>
-        <p>営業利益：154,000 － 102,000 ＝ <strong>52,000千円</strong></p>
+    answer: "1",
+    explanation: (
+      <div className="space-y-1 text-xs md:text-sm">
+        <p>・新売上高 ＝ 190円 × 1,400千個 ＝ 266,000千円</p>
+        <p>・新変動費 ＝ 80円 × 1,400千個 ＝ 112,000千円</p>
+        <p>・新固定費 ＝ 104,000 － 2,000 ＝ 102,000千円</p>
+        <p className="font-bold text-blue-700">予想営業利益 ＝ 266,000 － (112,000 ＋ 102,000) ＝ 52,000千円</p>
+        <p className="text-xs text-red-500">⚠注意: 単価下落のため、元の変動費率40%のまま計算するとミスリードされます（1個当り原価80円を固定値として扱います）。</p>
       </div>
-    `
+    )
   }
 ];
 
-// --- コンポーネント実装 ---
-
 export default function App() {
-  const [currentScreen, setCurrentScreen] = useState('menu'); 
-  const [quizMode, setQuizMode] = useState('all'); 
-  const [currentProblemIndex, setCurrentProblemIndex] = useState(0);
-  const [filteredProblems, setFilteredProblems] = useState([]);
-  const [userAnswers, setUserAnswers] = useState({}); 
-  const [reviewFlags, setReviewFlags] = useState({}); 
-  const [showExplanation, setShowExplanation] = useState(false);
-  const [selectedOption, setSelectedOption] = useState(null);
+  // --- States ---
+  const [userId, setUserId] = useState('');
+  const [isAuth, setIsAuth] = useState(false);
+  const [loading, setLoading] = useState(false);
+  
+  const [viewMode, setViewMode] = useState('menu'); // 'menu', 'quiz', 'history'
+  const [selectedQuizMode, setSelectedQuizMode] = useState('all'); // 'all', 'wrong', 'review'
+  
+  const [filteredQuestions, setFilteredQuestions] = useState([]);
+  const [currentQuizIdx, setCurrentQuizIdx] = useState(0);
+  const [selectedOpt, setSelectedOpt] = useState(null);
+  const [isAnswered, setIsAnswered] = useState(false);
 
+  // Sync Data Object
+  const [userData, setUserData] = useState({
+    wrongIds: [],
+    reviewIds: [],
+    historyLog: {}, // { qId: { state: 'correct'/'wrong', timestamp: 123 } }
+    progressIndex: 0,
+    progressMode: 'all'
+  });
+  
+  const [resumePrompt, setResumePrompt] = useState(null);
+
+  // --- Initial Sign in Trigger ---
   useEffect(() => {
-    const savedAnswers = JSON.parse(localStorage.getItem('past_exam_2_6_answers')) || {};
-    const savedReviews = JSON.parse(localStorage.getItem('past_exam_2_6_reviews')) || {};
-    setUserAnswers(savedAnswers);
-    setReviewFlags(savedReviews);
+    const initAuth = async () => {
+      try {
+        await signInAnonymously(auth);
+        console.log("Firebase Anonymous Auth Success.");
+      } catch (e) {
+        console.error("Firebase auth critical error:", e);
+      }
+    };
+    initAuth();
   }, []);
 
-  useEffect(() => {
-    localStorage.setItem('past_exam_2_6_answers', JSON.stringify(userAnswers));
-    localStorage.setItem('past_exam_2_6_reviews', JSON.stringify(reviewFlags));
-  }, [userAnswers, reviewFlags]);
+  // --- Load User Profile from Firestore ---
+  const loadUserData = async (targetId) => {
+    if (!targetId.trim()) return;
+    setLoading(true);
+    console.log(`Loading data for identifier: ${targetId}`);
+    try {
+      const docRef = doc(db, APP_ID, targetId.trim());
+      const docSnap = await getDoc(docRef);
+      if (docSnap.exists()) {
+        const data = docSnap.data();
+        setUserData({
+          wrongIds: data.wrongIds || [],
+          reviewIds: data.reviewIds || [],
+          historyLog: data.historyLog || {},
+          progressIndex: data.progressIndex || 0,
+          progressMode: data.progressMode || 'all'
+        });
+        console.log("Profile fetched completely:", data);
+        
+        if (data.progressIndex > 0) {
+          setResumePrompt({
+            index: data.progressIndex,
+            mode: data.progressMode || 'all'
+          });
+        }
+      } else {
+        console.log("No existing profile found. Initiating placeholder template.");
+        const emptyState = { wrongIds: [], reviewIds: [], historyLog: {}, progressIndex: 0, progressMode: 'all' };
+        setUserData(emptyState);
+      }
+      setIsAuth(true);
+    } catch (err) {
+      console.error("Firestore retrieval error:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const startQuiz = (mode) => {
-    let targets = [];
-    if (mode === 'all') {
-      targets = problemData;
-    } else if (mode === 'wrong') {
-      targets = problemData.filter(p => userAnswers[p.id] && !userAnswers[p.id].isCorrect);
+  // --- Save Application State to Cloud ---
+  const pushStateToCloud = async (updatedState) => {
+    if (!userId.trim()) return;
+    try {
+      const docRef = doc(db, APP_ID, userId.trim());
+      await setDoc(docRef, updatedState, { merge: true });
+      console.log("Cloud synchronized state update complete.");
+    } catch (e) {
+      console.error("Cloud synchronization critically failed:", e);
+    }
+  };
+
+  // --- Quiz Initialization Logic ---
+  const startQuizFlow = (mode, useResumeIdx = null) => {
+    console.log(`Initializing quiz pipeline. Target Mode: ${mode}`);
+    let list = [...QUESTIONS_DATA];
+    if (mode === 'wrong') {
+      list = QUESTIONS_DATA.filter(q => userData.wrongIds.includes(q.id));
     } else if (mode === 'review') {
-      targets = problemData.filter(p => reviewFlags[p.id]);
+      list = QUESTIONS_DATA.filter(q => userData.reviewIds.includes(q.id));
     }
 
-    if (targets.length === 0) {
-      alert("対象となる問題がありません。");
+    if (list.length === 0) {
+      alert("該当する問題がありません。別モードを選択してください。");
       return;
     }
 
-    setQuizMode(mode);
-    setFilteredProblems(targets);
-    setCurrentProblemIndex(0);
-    setShowExplanation(false);
-    setSelectedOption(null);
-    setCurrentScreen('quiz');
-  };
-
-  const handleAnswer = (optionIndex) => {
-    setSelectedOption(optionIndex);
-    const problem = filteredProblems[currentProblemIndex];
-    const isCorrect = optionIndex === problem.correctAnswer;
+    setFilteredQuestions(list);
+    setSelectedQuizMode(mode);
     
-    setUserAnswers(prev => ({
-      ...prev,
-      [problem.id]: { answerIndex: optionIndex, isCorrect: isCorrect }
-    }));
-    setShowExplanation(true);
+    const targetIdx = useResumeIdx !== null && useResumeIdx < list.length ? useResumeIdx : 0;
+    setCurrentQuizIdx(targetIdx);
+    setSelectedOpt(null);
+    setIsAnswered(false);
+    setViewMode('quiz');
   };
 
-  const nextProblem = () => {
-    if (currentProblemIndex < filteredProblems.length - 1) {
-      setCurrentProblemIndex(prev => prev + 1);
-      setShowExplanation(false);
-      setSelectedOption(null);
+  // --- Answer Processing Action ---
+  const handleOptionClick = async (optId) => {
+    if (isAnswered) return;
+    setSelectedOpt(optId);
+    setIsAnswered(true);
+
+    const activeQuestion = filteredQuestions[currentQuizIdx];
+    const isCorrect = String(optId) === String(activeQuestion.answer);
+
+    // Immutable state transform cloning
+    let nextWrongIds = [...userData.wrongIds];
+    if (isCorrect) {
+      nextWrongIds = nextWrongIds.filter(id => id !== activeQuestion.id);
     } else {
-      setCurrentScreen('result');
+      if (!nextWrongIds.includes(activeQuestion.id)) {
+        nextWrongIds.push(activeQuestion.id);
+      }
+    }
+
+    const nextHistoryLog = {
+      ...userData.historyLog,
+      [activeQuestion.id]: {
+        state: isCorrect ? 'correct' : 'wrong',
+        timestamp: Date.now()
+      }
+    };
+
+    const nextProgressIdx = currentQuizIdx + 1;
+    const isLastQuestion = nextProgressIdx >= filteredQuestions.length;
+    const finalStoredProgressIdx = isLastQuestion ? 0 : nextProgressIdx;
+
+    const updated = {
+      ...userData,
+      wrongIds: nextWrongIds,
+      historyLog: nextHistoryLog,
+      progressIndex: finalStoredProgressIdx,
+      progressMode: selectedQuizMode
+    };
+
+    setUserData(updated);
+    await pushStateToCloud(updated);
+  };
+
+  // --- Toggle Review Bookmark State ---
+  const toggleReviewFlag = async (qId) => {
+    let nextReviewFlags = [...userData.reviewIds];
+    if (nextReviewFlags.includes(qId)) {
+      nextReviewFlags = nextReviewFlags.filter(id => id !== qId);
+    } else {
+      nextReviewFlags.push(qId);
+    }
+
+    const updated = {
+      ...userData,
+      reviewIds: nextReviewFlags
+    };
+    setUserData(updated);
+    await pushStateToCloud(updated);
+  };
+
+  // --- Navigation Controls ---
+  const advanceQuizOrExit = async () => {
+    const nextIdx = currentQuizIdx + 1;
+    if (nextIdx < filteredQuestions.length) {
+      setCurrentQuizIdx(nextIdx);
+      setSelectedOpt(null);
+      setIsAnswered(false);
+    } else {
+      console.log("Quiz completed. Resetting session parameters.");
+      const updated = { ...userData, progressIndex: 0 };
+      setUserData(updated);
+      await pushStateToCloud(updated);
+      setViewMode('menu');
     }
   };
 
-  const toggleReview = (problemId) => {
-    setReviewFlags(prev => ({ ...prev, [problemId]: !prev[problemId] }));
+  const manualInterruptSave = async () => {
+    console.log(`Manual termination request. Saving track index: ${currentQuizIdx}`);
+    const updated = {
+      ...userData,
+      progressIndex: currentQuizIdx,
+      progressMode: selectedQuizMode
+    };
+    setUserData(updated);
+    await pushStateToCloud(updated);
+    setViewMode('menu');
   };
 
-  const stats = useMemo(() => {
-    const total = problemData.length;
-    const correctCount = Object.values(userAnswers).filter(a => a.isCorrect).length;
-    const reviewCount = Object.values(reviewFlags).filter(Boolean).length;
-    return { total, correctCount, reviewCount };
-  }, [userAnswers, reviewFlags]);
+  // --- Metric Charts Compilation Data ---
+  const computeChartData = () => {
+    return QUESTIONS_DATA.map(q => {
+      const log = userData.historyLog[q.id];
+      return {
+        name: `問${q.id}`,
+        正解: log && log.state === 'correct' ? 1 : 0,
+        不正解: log && log.state === 'wrong' ? 1 : 0,
+        未解答: !log ? 1 : 0
+      };
+    });
+  };
 
-  if (currentScreen === 'menu') {
+  if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 text-slate-800 p-4 font-sans">
-        <div className="max-w-xl mx-auto space-y-6">
-          <header className="text-center py-8">
-            <div className="inline-block bg-indigo-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full mb-1">
-              財務・会計 2-6
-            </div>
-            <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center justify-center gap-2">
-              <Activity className="w-7 h-7 text-indigo-600" /> 経営分析マスター
-            </h1>
-            <p className="text-slate-400 text-xs mt-1">収益性・安全性・CVP分析 徹底演習</p>
-          </header>
-
-          <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 flex flex-col items-center">
-            <h2 className="text-sm font-black mb-4 w-full flex items-center gap-2 text-slate-600">
-              <Trophy className="w-4 h-4 text-yellow-500" /> 学習進捗
-            </h2>
-            <div className="w-44 h-44 relative">
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={[
-                      { name: '正解', value: stats.correctCount, color: '#4f46e5' },
-                      { name: '未クリア', value: stats.total - stats.correctCount, color: '#f1f5f9' },
-                    ]}
-                    cx="50%" cy="50%" innerRadius={55} outerRadius={75} paddingAngle={4} dataKey="value" stroke="none"
-                  >
-                    <Cell fill="#4f46e5" />
-                    <Cell fill="#f1f5f9" />
-                  </Pie>
-                </PieChart>
-              </ResponsiveContainer>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-3xl font-black text-slate-800">{Math.round((stats.correctCount/stats.total)*100)}%</span>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-4 text-center mt-4 w-full border-t border-slate-50 pt-4">
-              <div>
-                <p className="text-xl font-black text-indigo-600">{stats.correctCount}<span className="text-xs text-slate-300">/{stats.total}</span></p>
-                <p className="text-[10px] text-slate-400 font-bold uppercase">Solved</p>
-              </div>
-              <div>
-                <p className="text-xl font-black text-orange-500">{stats.reviewCount}</p>
-                <p className="text-[10px] text-slate-400 font-bold uppercase">Review</p>
-              </div>
-            </div>
-          </div>
-
-          <div className="grid gap-3">
-            <button onClick={() => startQuiz('all')} className="flex items-center justify-between p-6 bg-slate-900 text-white rounded-3xl shadow-xl hover:bg-black transition active:scale-95">
-              <div className="flex items-center gap-4">
-                <div className="bg-white/10 p-2 rounded-xl"><Play className="w-5 h-5" /></div>
-                <div className="text-left"><div className="font-black">全問題を解く</div><div className="text-[10px] opacity-50 font-bold">過去問セレクト 全21問</div></div>
-              </div>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-            <div className="grid grid-cols-2 gap-3">
-              <button onClick={() => startQuiz('wrong')} className="p-4 bg-white border border-slate-100 text-red-600 rounded-3xl font-black text-xs flex flex-col items-center gap-2 hover:bg-red-50 transition active:scale-95">
-                <RotateCcw className="w-4 h-4" /> 弱点克服
-              </button>
-              <button onClick={() => startQuiz('review')} className="p-4 bg-white border border-slate-100 text-orange-600 rounded-3xl font-black text-xs flex flex-col items-center gap-2 hover:bg-orange-50 transition active:scale-95">
-                <CheckSquare className="w-4 h-4" /> 復習リスト
-              </button>
-            </div>
-          </div>
-        </div>
+      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-50 font-sans">
+        <RefreshCw className="w-12 h-12 text-indigo-600 animate-spin mb-4" />
+        <p className="text-slate-600 font-medium">クラウド同期データをロード中...</p>
       </div>
     );
   }
 
-  if (currentScreen === 'quiz') {
-    const problem = filteredProblems[currentProblemIndex];
-    const progress = ((currentProblemIndex + 1) / filteredProblems.length) * 100;
-
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-800 pb-20 font-sans">
-        <div className="sticky top-0 bg-white/90 backdrop-blur-md z-10 border-b border-slate-100">
-          <div className="h-1 bg-slate-100"><div className="h-full bg-indigo-600 transition-all duration-500" style={{ width: `${progress}%` }}></div></div>
-          <div className="flex items-center justify-between p-4 max-w-2xl mx-auto">
-            <button onClick={() => setCurrentScreen('menu')} className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Quit</button>
-            <div className="font-black text-slate-700 text-sm">Q.{currentProblemIndex + 1} <span className="text-slate-300">/</span> {filteredProblems.length}</div>
-            <div className="text-[10px] font-black px-2 py-1 bg-indigo-50 rounded text-indigo-600 uppercase tracking-wider">{problem.category}</div>
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+      {/* Top Banner Header Nav */}
+      <header className="bg-indigo-900 text-white shadow-md">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center space-x-2">
+            <Award className="w-6 'h-6 text-yellow-400" />
+            <span className="font-bold tracking-tight text-sm md:text-base">中小企業診断士 過去問選定演習 [経営分析]</span>
           </div>
-        </div>
-
-        <div className="max-w-2xl mx-auto p-4 space-y-6 animate-in fade-in slide-in-from-bottom-4">
-          <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100">
-            <p className="text-md font-bold leading-relaxed whitespace-pre-wrap">{problem.question}</p>
-          </div>
-
-          <div className="grid gap-3">
-            {problem.options.map((opt, idx) => {
-              let btnClass = "p-5 text-left rounded-3xl border-2 transition-all flex items-center gap-4 text-sm ";
-              if (showExplanation) {
-                if (idx === problem.correctAnswer) btnClass += "bg-green-50 border-green-500 text-green-700 font-bold";
-                else if (idx === selectedOption) btnClass += "bg-red-50 border-red-500 text-red-700 opacity-70";
-                else btnClass += "bg-white border-transparent opacity-30 shadow-none";
-              } else {
-                btnClass += "bg-white border-transparent shadow-sm hover:border-slate-200 active:scale-[0.98] font-medium";
-              }
-              return (
-                <button key={idx} disabled={showExplanation} onClick={() => handleAnswer(idx)} className={btnClass}>
-                  <span className={`w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs ${showExplanation && idx === problem.correctAnswer ? 'bg-green-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
-                    {['ア','イ','ウ','エ','オ'][idx]}
-                  </span>
-                  <span className="flex-1">{opt}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {showExplanation && (
-            <div className="space-y-4 animate-in zoom-in-95 duration-300">
-              <div className={`p-6 rounded-3xl border shadow-sm ${selectedOption === problem.correctAnswer ? 'bg-white border-green-100' : 'bg-white border-red-100'}`}>
-                <div className="flex items-center gap-3 mb-4">
-                  <div className={`p-1.5 rounded-full ${selectedOption === problem.correctAnswer ? 'bg-green-500' : 'bg-red-500'} text-white`}>
-                    {selectedOption === problem.correctAnswer ? <CheckCircle className="w-5 h-5" /> : <XCircle className="w-5 h-5" />}
-                  </div>
-                  <div className={`text-lg font-black ${selectedOption === problem.correctAnswer ? 'text-green-700' : 'text-red-700'}`}>
-                    {selectedOption === problem.correctAnswer ? '正解です！' : '残念...'}
-                  </div>
-                </div>
-                <div className="text-sm leading-relaxed text-slate-600 bg-slate-50/50 p-4 rounded-2xl border border-slate-50" dangerouslySetInnerHTML={{ __html: problem.explanation }} />
-                
-                <label className="flex items-center gap-3 mt-4 p-3 bg-white border border-orange-50 rounded-2xl cursor-pointer shadow-sm">
-                  <input type="checkbox" checked={!!reviewFlags[problem.id]} onChange={() => toggleReview(problem.id)} className="w-4 h-4 rounded border-slate-200 text-orange-500 focus:ring-orange-500" />
-                  <span className="text-xs font-black text-slate-500">この問題を復習リストに追加</span>
-                </label>
-              </div>
-
-              <button onClick={nextProblem} className="w-full p-6 bg-slate-900 text-white font-black rounded-3xl shadow-xl flex items-center justify-center gap-3 hover:bg-black transition active:scale-95">
-                {currentProblemIndex === filteredProblems.length - 1 ? '結果を見る' : '次の問題へ'} <ArrowRight className="w-5 h-5" />
+          {isAuth && (
+            <div className="flex items-center space-x-3 text-xs">
+              <span className="bg-indigo-800 px-2 py-1 rounded text-slate-300">ID: {userId}</span>
+              <button 
+                onClick={() => { setViewMode('menu'); setResumePrompt(null); }} 
+                className="hover:text-slate-300 flex items-center p-1"
+              >
+                <Home className="w-4 h-4" />
               </button>
             </div>
           )}
         </div>
-      </div>
-    );
-  }
+      </header>
 
-  if (currentScreen === 'result') {
-    const sessionCorrect = filteredProblems.filter(p => userAnswers[p.id]?.isCorrect).length;
-    const score = Math.round((sessionCorrect / filteredProblems.length) * 100);
-
-    return (
-      <div className="min-h-screen bg-slate-900 flex items-center justify-center p-4 font-sans text-white">
-        <div className="max-w-md w-full space-y-8 text-center animate-in zoom-in-90 duration-500">
-          <div className="relative inline-block">
-            <div className="w-28 h-28 bg-indigo-500 rounded-full flex items-center justify-center mx-auto shadow-[0_0_40px_rgba(99,102,241,0.3)]">
-              <TrendingUp className="w-14 h-14 text-slate-900" />
+      <main className="max-w-4xl mx-auto p-4">
+        {/* VIEW 1: GATEWAY / AUTHENTICATION INTERFACE */}
+        {!isAuth ? (
+          <div className="max-w-md mx-auto mt-12 bg-white rounded-xl shadow-xl border border-slate-200 overflow-hidden">
+            <div className="bg-gradient-to-r from-indigo-800 to-indigo-950 p-6 text-white text-center">
+              <h2 className="text-xl font-bold">学習同期システム</h2>
+              <p className="text-xs text-indigo-200 mt-1">共通の合言葉を入力することで複数端末間で進捗・履歴が完全に同期されます</p>
+            </div>
+            <div className="p-6 space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-600 mb-1">同期用のユーザーIDまたは合言葉</label>
+                <input 
+                  type="text" 
+                  value={userId}
+                  onChange={(e) => setUserId(e.target.value)}
+                  placeholder="例: my-studypass-2026" 
+                  className="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-sm"
+                />
+              </div>
+              <button
+                onClick={() => loadUserData(userId)}
+                disabled={!userId.trim()}
+                className="w-full bg-indigo-600 text-white py-2.5 rounded-lg font-bold hover:bg-indigo-700 transition disabled:opacity-50 flex items-center justify-center space-x-2 text-sm shadow"
+              >
+                <Play className="w-4 h-4" />
+                <span>学習を開始する</span>
+              </button>
             </div>
           </div>
-          
-          <div>
-            <h2 className="text-3xl font-black tracking-tighter mb-2 italic uppercase">Mission Complete!</h2>
-            <div className="text-7xl font-black mb-4 tracking-tighter text-indigo-500">{score}<span className="text-3xl font-bold text-white ml-1">%</span></div>
-            <p className="text-slate-400 font-black tracking-widest uppercase text-xs">Score: {sessionCorrect} / {filteredProblems.length}</p>
+        ) : null}
+
+        {isAuth && viewMode === 'menu' && (
+          <div className="space-y-6">
+            {/* Session Recovery Prompt Callout */}
+            {resumePrompt && (
+              <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-sm animate-pulse">
+                <div className="flex items-start space-x-3">
+                  <AlertCircle className="w-5 h-5 text-amber-600 mt-0.5 shrink-0" />
+                  <div>
+                    <h4 className="font-bold text-slate-900 text-sm">前回の学習中断データが見つかりました</h4>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      モード: <span className="font-semibold text-indigo-700">{resumePrompt.mode === 'all' ? 'すべての問題' : resumePrompt.mode === 'wrong' ? '前回不正解' : '要復習'}</span> 
+                      (インデックス: {resumePrompt.index + 1}問目から再開可能)
+                    </p>
+                  </div>
+                </div>
+                <div className="flex space-x-2 w-full md:w-auto shrink-0">
+                  <button
+                    onClick={() => {
+                      const mode = resumePrompt.mode;
+                      const idx = resumePrompt.index;
+                      setResumePrompt(null);
+                      startQuizFlow(mode, idx);
+                    }}
+                    className="flex-1 md:flex-none bg-amber-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-amber-700 shadow-sm transition"
+                  >
+                    続きから再開
+                  </button>
+                  <button
+                    onClick={async () => {
+                      setResumePrompt(null);
+                      const cleared = { ...userData, progressIndex: 0 };
+                      setUserData(cleared);
+                      await pushStateToCloud(cleared);
+                    }}
+                    className="flex-1 md:flex-none bg-white text-slate-600 border border-slate-300 px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-slate-100 transition"
+                  >
+                    最初から
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Main Selection Dashboard */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="bg-blue-50 text-blue-700 font-bold text-xs px-2.5 py-1 rounded-full w-max">全問演習</div>
+                  <h3 className="font-bold text-lg text-slate-900 mt-2">すべての問題</h3>
+                  <p className="text-xs text-slate-500 mt-1">収録されている全21問の過去問題セットを最初からシームレスに走破します。</p>
+                </div>
+                <button 
+                  onClick={() => startQuizFlow('all')}
+                  className="mt-4 w-full bg-slate-900 hover:bg-slate-800 text-white py-2 rounded-lg text-xs font-bold transition flex items-center justify-center space-x-1"
+                >
+                  <span>選択する</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="bg-red-50 text-red-700 font-bold text-xs px-2.5 py-1 rounded-full w-max">弱点克服</div>
+                  <h3 className="font-bold text-lg text-slate-900 mt-2">前回不正解の問題</h3>
+                  <p className="text-xs text-slate-500 mt-1">過去に間違えた問題のみをソート。現在の該当件数: <span className="font-bold text-red-600">{userData.wrongIds.length}問</span></p>
+                </div>
+                <button 
+                  onClick={() => startQuizFlow('wrong')}
+                  disabled={userData.wrongIds.length === 0}
+                  className="mt-4 w-full bg-red-600 hover:bg-red-700 text-white py-2 rounded-lg text-xs font-bold transition disabled:opacity-40 flex items-center justify-center space-x-1"
+                >
+                  <span>選択する</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm flex flex-col justify-between">
+                <div>
+                  <div className="bg-amber-50 text-amber-700 font-bold text-xs px-2.5 py-1 rounded-full w-max">集中マーク</div>
+                  <h3 className="font-bold text-lg text-slate-900 mt-2">要復習の問題</h3>
+                  <p className="text-xs text-slate-500 mt-1">重要ブックマークした固定問題を重点学習。現在の該当件数: <span className="font-bold text-amber-600">{userData.reviewIds.length}問</span></p>
+                </div>
+                <button 
+                  onClick={() => startQuizFlow('review')}
+                  disabled={userData.reviewIds.length === 0}
+                  className="mt-4 w-full bg-amber-500 hover:bg-amber-600 text-white py-2 rounded-lg text-xs font-bold transition disabled:opacity-40 flex items-center justify-center space-x-1"
+                >
+                  <span>選択する</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Dashboard Visual Analytics Dashboard View */}
+            <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-sm">
+              <div className="flex items-center justify-between mb-4 border-b border-slate-100 pb-3">
+                <div className="flex items-center space-x-2">
+                  <List className="w-5 h-5 text-indigo-600" />
+                  <h3 className="font-bold text-base text-slate-900">リアルタイム進捗ステータス・アナリティクス</h3>
+                </div>
+                <button
+                  onClick={() => setViewMode('history')}
+                  className="text-xs text-indigo-600 font-semibold hover:underline"
+                >
+                  詳細ログ・履歴一覧を表示
+                </button>
+              </div>
+              
+              <div className="h-64 w-full text-xs">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={computeChartData()} margin={{ top: 10, right: 10, left: -20, bottom: 5 }}>
+                    <XAxis dataKey="name" tickLine={false} />
+                    <YAxis domain={[0, 1]} ticks={[0, 1]} />
+                    <Tooltip />
+                    <Legend />
+                    <Bar dataKey="正解" stackId="a" fill="#16a34a" />
+                    <Bar dataKey="不正解" stackId="a" fill="#dc2626" />
+                    <Bar dataKey="未解答" stackId="a" fill="#cbd5e1" />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
           </div>
+        )}
 
-          <button onClick={() => setCurrentScreen('menu')} className="w-full p-6 bg-white text-slate-900 font-black rounded-3xl shadow-xl hover:bg-slate-100 transition active:scale-95">
-            メニューに戻る
-          </button>
-        </div>
-      </div>
-    );
-  }
+        {/* VIEW 2: ACTIVE QUIZ PROCESSING STATION */}
+        {isAuth && viewMode === 'quiz' && filteredQuestions.length > 0 && (
+          <div className="space-y-4">
+            {/* Quiz Top Action Context Bar */}
+            <div className="flex items-center justify-between bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm text-xs">
+              <span className="text-slate-500 font-medium">出題モード: <span className="text-indigo-600 font-bold">{selectedQuizMode === 'all' ? '全問' : selectedQuizMode === 'wrong' ? '誤答復習' : '要復習リスト'}</span></span>
+              <span className="bg-slate-100 px-2.5 py-1 rounded-full font-bold text-slate-700">進捗: {currentQuizIdx + 1} / {filteredQuestions.length} 問目</span>
+              <button 
+                onClick={manualInterruptSave}
+                className="text-slate-500 hover:text-red-600 font-semibold"
+              >
+                中断してメニューへ
+              </button>
+            </div>
 
-  return null;
+            {/* Core Question Node Box */}
+            <div className="bg-white rounded-xl border border-slate-200 shadow-md p-5 md:p-6 space-y-4">
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="bg-indigo-100 text-indigo-800 font-bold text-xs px-2 py-0.5 rounded">
+                    {filteredQuestions[currentQuizIdx].year}
+                  </span>
+                  <span className="bg-slate-100 text-slate-600 text-xs px-2 py-0.5 rounded font-medium">
+                    {filteredQuestions[currentQuizIdx].type}
+                  </span>
+                </div>
+                <h2 className="text-base md:text-lg font-bold text-slate-900 mt-2">
+                  {filteredQuestions[currentQuizIdx].title}
+                </h2>
+              </div>
+
+              <p className="text-slate-700 text-xs md:text-sm leading-relaxed whitespace-pre-wrap bg-slate-50 p-3 rounded-lg border border-slate-100">
+                {filteredQuestions[currentQuizIdx].context}
+              </p>
+
+              {/* Injected HTML Re-production Data tables */}
+              {filteredQuestions[currentQuizIdx].hasTables && filteredQuestions[currentQuizIdx].tables}
+
+              {/* Option Selector Stack */}
+              <div className="space-y-2 mt-4">
+                {filteredQuestions[currentQuizIdx].options.map((opt) => {
+                  let optStyle = "border-slate-200 bg-white hover:bg-slate-50 text-slate-800";
+                  if (isAnswered) {
+                    const isCurrentOptCorrect = String(opt.id) === String(filteredQuestions[currentQuizIdx].answer);
+                    if (isCurrentOptCorrect) {
+                      optStyle = "border-green-500 bg-green-50 text-green-900 font-semibold";
+                    } else if (String(selectedOpt) === String(opt.id)) {
+                      optStyle = "border-red-500 bg-red-50 text-red-900";
+                    } else {
+                      optStyle = "border-slate-200 bg-slate-50 text-slate-400";
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={opt.id}
+                      onClick={() => handleOptionClick(opt.id)}
+                      disabled={isAnswered}
+                      className={`w-full p-3.5 text-left text-xs md:text-sm rounded-xl border transition flex items-start space-x-3 shadow-sm ${optStyle}`}
+                    >
+                      <span className="bg-slate-100 text-slate-700 font-bold rounded-md w-5 h-5 flex items-center justify-center shrink-0 border border-slate-200 text-xs">
+                        {opt.id}
+                      </span>
+                      <span className="leading-tight">{opt.text}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Dynamic Post-Answer Explanation Node Accordion */}
+              {isAnswered && (
+                <div className="mt-6 border-t border-slate-200 pt-5 space-y-4 bg-gradient-to-b from-white to-slate-50 -mx-5 -mb-5 p-5 rounded-b-xl">
+                  <div className="flex items-center space-x-2">
+                    {String(selectedOpt) === String(filteredQuestions[currentQuizIdx].answer) ? (
+                      <div className="bg-green-100 text-green-700 px-3 py-1 rounded-full font-bold flex items-center text-xs space-x-1">
+                        <Check className="w-3.5 h-3.5" />
+                        <span>正解 正解オプション [{filteredQuestions[currentQuizIdx].answer}]</span>
+                      </div>
+                    ) : (
+                      <div className="bg-red-100 text-red-700 px-3 py-1 rounded-full font-bold flex items-center text-xs space-x-1">
+                        <X className="w-3.5 h-3.5" />
+                        <span>不正解 正解オプション [{filteredQuestions[currentQuizIdx].answer}]</span>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={() => toggleReviewFlag(filteredQuestions[currentQuizIdx].id)}
+                      className={`ml-auto flex items-center space-x-1 px-3 py-1 rounded-full text-xs font-semibold transition ${
+                        userData.reviewIds.includes(filteredQuestions[currentQuizIdx].id)
+                          ? 'bg-amber-100 text-amber-700 border border-amber-300'
+                          : 'bg-white text-slate-500 border border-slate-300 hover:bg-slate-100'
+                      }`}
+                    >
+                      <Bookmark className="w-3.5 h-3.5" />
+                      <span>{userData.reviewIds.includes(filteredQuestions[currentQuizIdx].id) ? '要復習マーク中' : '要復習にマーク'}</span>
+                    </button>
+                  </div>
+
+                  <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-inner text-xs leading-relaxed">
+                    <h4 className="font-bold text-slate-900 mb-1.5 text-xs md:text-sm">📝 解説ロジック：</h4>
+                    {filteredQuestions[currentQuizIdx].explanation}
+                  </div>
+
+                  <button
+                    onClick={advanceQuizOrExit}
+                    className="w-full bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center space-x-1 shadow"
+                  >
+                    <span>{currentQuizIdx + 1 >= filteredQuestions.length ? 'リザルト・メニューに戻る' : '次の問題へ進む'}</span>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* VIEW 3: FULL COMPREHENSIVE LEARNING JOURNAL / DRILL LIST */}
+        {isAuth && viewMode === 'history' && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-bold text-base text-slate-900">解答履歴・網羅確認ステータス</h3>
+              <button 
+                onClick={() => setViewMode('menu')} 
+                className="text-xs bg-slate-200 hover:bg-slate-300 text-slate-700 px-3 py-1.5 rounded-lg font-medium transition"
+              >
+                メニューへ戻る
+              </button>
+            </div>
+
+            <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-100 text-slate-600 border-b border-slate-200 font-bold">
+                    <th className="p-3">問題番号</th>
+                    <th className="p-3">年度/設問</th>
+                    <th className="p-3">前回のステータス</th>
+                    <th className="p-3">要復習フラグ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {QUESTIONS_DATA.map((q) => {
+                    const status = userData.historyLog[q.id];
+                    const isReview = userData.reviewIds.includes(q.id);
+                    return (
+                      <tr key={q.id} className="border-b border-slate-100 hover:bg-slate-50 transition">
+                        <td className="p-3 font-semibold text-slate-900">{q.title}</td>
+                        <td className="p-3 text-slate-500">{q.year}</td>
+                        <td className="p-3">
+                          {status ? (
+                            status.state === 'correct' ? (
+                              <span className="inline-flex items-center space-x-0.5 text-green-600 font-bold bg-green-50 px-2 py-0.5 rounded">
+                                <Check className="w-3 h-3" /> <span>正解</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center space-x-0.5 text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded">
+                                <X className="w-3 h-3" /> <span>不正解</span>
+                              </span>
+                            )
+                          ) : (
+                            <span className="text-slate-400 italic">未着手</span>
+                          )}
+                        </td>
+                        <td className="p-3">
+                          {isReview ? (
+                            <span className="inline-flex items-center space-x-0.5 text-amber-600 font-bold bg-amber-50 px-2 py-0.5 rounded">
+                              <Bookmark className="w-3 h-3 fill-amber-500" /> <span>対象</span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
 }
