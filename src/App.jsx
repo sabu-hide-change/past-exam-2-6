@@ -22,6 +22,212 @@ const db = getFirestore(app);
 
 const APP_ID = "ManagementAnalysis_QuizApp_2026";
 
+// ---共通で利用するテーブルHTMLコンポーネントの定義---
+const TableH25P5 = () => (
+  <div className="space-y-4 my-3 text-xs md:text-sm">
+    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+      <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈貸借対照表〉（単位：千円）</div>
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
+            <th className="p-2 border-r border-gray-200">資産の部</th>
+            <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
+            <th className="p-2 border-r border-gray-200 text-right">X2年度末</th>
+            <th className="p-2 border-r border-gray-200">負債・純資産の部</th>
+            <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
+            <th className="p-2 text-right">X2年度末</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">流動資産</td>
+            <td className="p-2 border-r border-gray-200 text-right">35,000</td>
+            <td className="p-2 border-r border-gray-200 text-right">29,000</td>
+            <td className="p-2 border-r border-gray-200">流動負債</td>
+            <td className="p-2 border-r border-gray-200 text-right">16,000</td>
+            <td className="p-2 text-right">15,000</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">固定資産</td>
+            <td className="p-2 border-r border-gray-200 text-right">95,000</td>
+            <td className="p-2 border-r border-gray-200 text-right">91,000</td>
+            <td className="p-2 border-r border-gray-200">固定負債</td>
+            <td className="p-2 border-r border-gray-200 text-right">28,000</td>
+            <td className="p-2 text-right">20,000</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200"></td>
+            <td className="p-2 border-r border-gray-200"></td>
+            <td className="p-2 border-r border-gray-200"></td>
+            <td className="p-2 border-r border-gray-200">純資産</td>
+            <td className="p-2 border-r border-gray-200 text-right">86,000</td>
+            <td className="p-2 text-right">85,000</td>
+          </tr>
+          <tr className="bg-gray-50 font-bold">
+            <td className="p-2 border-r border-gray-200">資産合計</td>
+            <td className="p-2 border-r border-gray-200 text-right">130,000</td>
+            <td className="p-2 border-r border-gray-200 text-right">120,000</td>
+            <td className="p-2 border-r border-gray-200">負債・純資産合計</td>
+            <td className="p-2 border-r border-gray-200 text-right">130,000</td>
+            <td className="p-2 text-right">120,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+      <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈損益計算書〉（単位：千円）</div>
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
+            <th className="p-2 border-r border-gray-200">科目</th>
+            <th className="p-2 border-r border-gray-200 text-right">X1年度</th>
+            <th className="p-2 text-right">X2年度</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">売上高</td>
+            <td className="p-2 border-r border-gray-200 text-right">180,000</td>
+            <td className="p-2 text-right">170,000</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">営業費用</td>
+            <td className="p-2 border-r border-gray-200 text-right">150,000</td>
+            <td className="p-2 text-right">152,000</td>
+          </tr>
+          <tr className="border-b border-gray-200 bg-gray-50 font-bold">
+            <td className="p-2 border-r border-gray-200">営業利益</td>
+            <td className="p-2 border-r border-gray-200 text-right">30,000</td>
+            <td className="p-2 text-right">18,000</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">支払利息</td>
+            <td className="p-2 border-r border-gray-200 text-right">1,000</td>
+            <td className="p-2 text-right">800</td>
+          </tr>
+          <tr className="border-b border-gray-200 font-bold">
+            <td className="p-2 border-r border-gray-200">経常利益</td>
+            <td className="p-2 border-r border-gray-200 text-right">29,000</td>
+            <td className="p-2 text-right">17,200</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">固定資産売却損</td>
+            <td className="p-2 border-r border-gray-200 text-right">1,000</td>
+            <td className="p-2 text-right">200</td>
+          </tr>
+          <tr className="border-b border-gray-200 font-bold">
+            <td className="p-2 border-r border-gray-200">税引前当期純利益</td>
+            <td className="p-2 border-r border-gray-200 text-right">28,000</td>
+            <td className="p-2 text-right">17,000</td>
+          </tr>
+          <tr className="border-b border-gray-200">
+            <td className="p-2 border-r border-gray-200">法人税等</td>
+            <td className="p-2 border-r border-gray-200 text-right">10,000</td>
+            <td className="p-2 text-right">4,000</td>
+          </tr>
+          <tr className="bg-gray-100 font-bold">
+            <td className="p-2 border-r border-gray-200">当期純利益</td>
+            <td className="p-2 border-r border-gray-200 text-right">18,000</td>
+            <td className="p-2 text-right">13,000</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+const TableH30P21 = () => (
+  <div className="my-3 max-w-sm text-xs md:text-sm space-y-2">
+    <div className="bg-blue-50 p-2.5 rounded border border-blue-200 text-slate-700">
+      <strong>【前提条件】</strong><br />
+      当期の総資産：1,500百万円 （有利子負債 1,000百万円 ＋ 株主資本 500百万円）<br />
+      実効法人税率：40％ ／ 当社定義ROA ＝ 営業利益 ÷ 総資産
+    </div>
+    <table className="w-full text-left border border-gray-200 bg-white">
+      <thead>
+        <tr className="bg-gray-100 border-b border-gray-200 font-bold"><th colSpan="2" className="p-2 text-center">損益計算書（初期状態）</th></tr>
+      </thead>
+      <tbody>
+        <tr className="border-b border-gray-200"><td className="p-2">営業利益</td><td className="p-2 text-right font-bold">150 百万円</td></tr>
+        <tr className="border-b border-gray-200"><td className="p-2">支払利息</td><td className="p-2 text-right">50 百万円</td></tr>
+        <tr className="border-b border-gray-200"><td className="p-2">税引前利益</td><td className="p-2 text-right font-bold">100 百万円</td></tr>
+        <tr className="border-b border-gray-200"><td className="p-2">税金 (40%)</td><td className="p-2 text-right">40 百万円</td></tr>
+        <tr className="bg-gray-50"><td className="p-2 font-bold">税引後利益</td><td className="p-2 text-right font-bold">60 百万円</td></tr>
+      </tbody>
+    </table>
+  </div>
+);
+
+const TableR4P12 = () => (
+  <div className="space-y-3 my-3 text-xs md:text-sm">
+    <div className="border border-gray-200 bg-white rounded-lg p-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <h5 className="font-bold border-b pb-1 text-indigo-900">【製造原価】</h5>
+        <ul className="space-y-1 mt-1">
+          <li>直接材料費：240 円／個</li>
+          <li>直接労務費：160 円／個</li>
+          <li>製造間接費(変動費)：100 円／個</li>
+          <li>製造間接費(固定費)：200,000 円</li>
+        </ul>
+      </div>
+      <div>
+        <h5 className="font-bold border-b pb-1 text-indigo-900">【販売費及び一般管理費】</h5>
+        <ul className="space-y-1 mt-1">
+          <li>変動販売費：100 円／個</li>
+          <li>固定販売費・一般管理費：50,000 円</li>
+        </ul>
+      </div>
+    </div>
+    <div className="bg-gray-100 p-2 rounded text-slate-700 text-center font-semibold">
+      ※当期の生産量：1,000 個 ／ 販売量：800 個（単価 1,000 円）／ 仕掛品および期首製品なし
+    </div>
+  </div>
+);
+
+const TableH27P10 = () => (
+  <div className="my-3 text-xs md:text-sm">
+    <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
+      <table className="w-full text-left border-collapse">
+        <thead>
+          <tr className="bg-gray-100 border-b border-gray-200 font-bold text-center">
+            <th className="p-2 border-r" colSpan="3">前期</th>
+            <th className="p-2" colSpan="3">今期</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr className="border-b">
+            <td className="p-2 font-semibold bg-gray-50">売上高</td>
+            <td className="p-2 text-right" colSpan="2">24,000 千円</td>
+            <td className="p-2 font-semibold bg-gray-50">売上高</td>
+            <td className="p-2 text-right" colSpan="2">28,000 千円</td>
+          </tr>
+          <tr className="border-b text-slate-600 text-xs">
+            <td className="p-2 bg-gray-50">変動費</td>
+            <td className="p-2 text-right">14,400</td>
+            <td className="p-2" rowSpan="2">計 21,600</td>
+            <td className="p-2 bg-gray-50">変動費</td>
+            <td className="p-2 text-right">15,400</td>
+            <td className="p-2" rowSpan="2">計 24,400</td>
+          </tr>
+          <tr className="border-b text-slate-600 text-xs">
+            <td className="p-2 bg-gray-50">固定費</td>
+            <td className="p-2 text-right">7,200</td>
+            <td className="p-2 bg-gray-50">固定費</td>
+            <td className="p-2 text-right">9,000</td>
+          </tr>
+          <tr className="font-bold bg-slate-50">
+            <td className="p-2 text-indigo-900">営業利益</td>
+            <td className="p-2 text-right text-indigo-900" colSpan="2">2,400 千円</td>
+            <td className="p-2 text-indigo-900">営業利益</td>
+            <td className="p-2 text-right text-indigo-900" colSpan="2">3,600 千円</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+);
+
+
 // --- Question Dataset ---
 const QUESTIONS_DATA = [
   {
@@ -31,118 +237,7 @@ const QUESTIONS_DATA = [
     type: "収益性分析",
     context: "次に示す財務諸表に基づいて、収益性の動向に関する説明として最も適切なものはどれか。なお、比率の計算における総資本は年度末の金額を利用する。",
     hasTables: true,
-    tables: (
-      <div className="space-y-4 my-3 text-xs md:text-sm">
-        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
-          <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈貸借対照表〉（単位：千円）</div>
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
-                <th className="p-2 border-r border-gray-200">資産の部</th>
-                <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
-                <th className="p-2 border-r border-gray-200 text-right">X2年度末</th>
-                <th className="p-2 border-r border-gray-200">負債・純資産の部</th>
-                <th className="p-2 border-r border-gray-200 text-right">X1年度末</th>
-                <th className="p-2 text-right">X2年度末</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">流動資産</td>
-                <td className="p-2 border-r border-gray-200 text-right">35,000</td>
-                <td className="p-2 border-r border-gray-200 text-right">29,000</td>
-                <td className="p-2 border-r border-gray-200">流動負債</td>
-                <td className="p-2 border-r border-gray-200 text-right">16,000</td>
-                <td className="p-2 text-right">15,000</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">固定資産</td>
-                <td className="p-2 border-r border-gray-200 text-right">95,000</td>
-                <td className="p-2 border-r border-gray-200 text-right">91,000</td>
-                <td className="p-2 border-r border-gray-200">固定負債</td>
-                <td className="p-2 border-r border-gray-200 text-right">28,000</td>
-                <td className="p-2 text-right">20,000</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200"></td>
-                <td className="p-2 border-r border-gray-200"></td>
-                <td className="p-2 border-r border-gray-200"></td>
-                <td className="p-2 border-r border-gray-200">純資産</td>
-                <td className="p-2 border-r border-gray-200 text-right">86,000</td>
-                <td className="p-2 text-right">85,000</td>
-              </tr>
-              <tr className="bg-gray-50 font-bold">
-                <td className="p-2 border-r border-gray-200">資産合計</td>
-                <td className="p-2 border-r border-gray-200 text-right">130,000</td>
-                <td className="p-2 border-r border-gray-200 text-right">120,000</td>
-                <td className="p-2 border-r border-gray-200">負債・純資産合計</td>
-                <td className="p-2 border-r border-gray-200 text-right">130,000</td>
-                <td className="p-2 text-right">120,000</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <div className="border border-gray-200 rounded-lg overflow-hidden bg-white">
-          <div className="bg-gray-100 px-3 py-1.5 font-bold text-center border-b border-gray-200">〈損益計算書〉（単位：千円）</div>
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-gray-600">
-                <th className="p-2 border-r border-gray-200">科目</th>
-                <th className="p-2 border-r border-gray-200 text-right">X1年度</th>
-                <th className="p-2 text-right">X2年度</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">売上高</td>
-                <td className="p-2 border-r border-gray-200 text-right">180,000</td>
-                <td className="p-2 text-right">170,000</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">営業費用</td>
-                <td className="p-2 border-r border-gray-200 text-right">150,000</td>
-                <td className="p-2 text-right">152,000</td>
-              </tr>
-              <tr className="border-b border-gray-200 bg-gray-50 font-bold">
-                <td className="p-2 border-r border-gray-200">営業利益</td>
-                <td className="p-2 border-r border-gray-200 text-right">30,000</td>
-                <td className="p-2 text-right">18,000</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">支払利息</td>
-                <td className="p-2 border-r border-gray-200 text-right">1,000</td>
-                <td className="p-2 text-right">800</td>
-              </tr>
-              <tr className="border-b border-gray-200 font-bold">
-                <td className="p-2 border-r border-gray-200">経常利益</td>
-                <td className="p-2 border-r border-gray-200 text-right">29,000</td>
-                <td className="p-2 text-right">17,200</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">固定資産売却損</td>
-                <td className="p-2 border-r border-gray-200 text-right">1,000</td>
-                <td className="p-2 text-right">200</td>
-              </tr>
-              <tr className="border-b border-gray-200 font-bold">
-                <td className="p-2 border-r border-gray-200">税引前当期純利益</td>
-                <td className="p-2 border-r border-gray-200 text-right">28,000</td>
-                <td className="p-2 text-right">17,000</td>
-              </tr>
-              <tr className="border-b border-gray-200">
-                <td className="p-2 border-r border-gray-200">法人税等</td>
-                <td className="p-2 border-r border-gray-200 text-right">10,000</td>
-                <td className="p-2 text-right">4,000</td>
-              </tr>
-              <tr className="bg-gray-100 font-bold">
-                <td className="p-2 border-r border-gray-200">当期純利益</td>
-                <td className="p-2 border-r border-gray-200 text-right">18,000</td>
-                <td className="p-2 text-right">13,000</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    ),
+    tables: <TableH25P5 />,
     options: [
       { id: "ア", text: "総資本営業利益率：悪化 ／ 売上高営業利益率：悪化 ／ 総資本回転率：改善" },
       { id: "イ", text: "総資本営業利益率：悪化 ／ 売上高営業利益率：改善 ／ 総資本回転率：改善" },
@@ -166,8 +261,9 @@ const QUESTIONS_DATA = [
     title: "問題 2 収益性・安全性分析2",
     year: "平成25年 第5問（設問2）",
     type: "安全性分析",
-    context: "問題1と同じ財務諸表に基づいて、安全性の動向に関する説明として最も適切なものはどれか。",
-    hasTables: false,
+    context: "次に示す財務諸表に基づいて、安全性の動向に関する説明として最も適切なものはどれか。",
+    hasTables: true,
+    tables: <TableH25P5 />,
     options: [
       { id: "ア", text: "流動比率：悪化 ／ 固定長期適合率：悪化 ／ 負債比率：改善" },
       { id: "イ", text: "流動比率：悪化 ／ 固定長期適合率：改善 ／ 負債比率：改善" },
@@ -195,24 +291,9 @@ const QUESTIONS_DATA = [
     title: "問題 3 ROA・ROE等式",
     year: "平成30年 第21問（設問1）",
     type: "等式分析",
-    context: "以下の損益計算書について、投下資本（総資産1,500百万円＝有利子負債1,000百万円＋株主資本500百万円）を一定とした場合、営業利益が環境変化で変動し、定義されたROA（営業利益÷総資産）が15％に上昇した。このときのROEは何％になるか。",
+    context: "以下の財務データについて、投下資本（総資産1,500百万円＝有利子負債1,000百万円＋株主資本500百万円）を一定とした場合、営業利益が経営環境によって変動し、ROA（営業利益÷総資産）が15％に上昇した。このときのROEは何％になるか。",
     hasTables: true,
-    tables: (
-      <div className="my-3 max-w-xs text-xs md:text-sm">
-        <table className="w-full text-left border border-gray-200 bg-white">
-          <thead>
-            <tr className="bg-gray-100 border-b border-gray-200 font-bold"><th colSpan="2" className="p-2 text-center">損益計算書（初期データ）</th></tr>
-          </thead>
-          <tbody>
-            <tr className="border-b border-gray-200"><td className="p-2">営業利益</td><td className="p-2 text-right font-bold">150 百万円</td></tr>
-            <tr className="border-b border-gray-200"><td className="p-2">支払利息</td><td className="p-2 text-right">50 百万円</td></tr>
-            <tr className="border-b border-gray-200"><td className="p-2">税引前利益</td><td className="p-2 text-right font-bold">100 百万円</td></tr>
-            <tr className="border-b border-gray-200"><td className="p-2">税金 (40%)</td><td className="p-2 text-right">40 百万円</td></tr>
-            <tr className="bg-gray-50"><td className="p-2 font-bold">税引後利益</td><td className="p-2 text-right font-bold">60 百万円</td></tr>
-          </tbody>
-        </table>
-      </div>
-    ),
+    tables: <TableH30P21 />,
     options: [
       { id: "1", text: "17％" },
       { id: "2", text: "21％" },
@@ -242,8 +323,9 @@ const QUESTIONS_DATA = [
     title: "問題 4 ROA・ROE等式",
     year: "平成30年 第21問（設問2）",
     type: "等式分析",
-    context: "問題3の財務条件を背景として、ROAの変動に対してROEの変動（レバレッジ効果）を増幅大きくさせる直接的要因として、最も適切なものはどれか。",
-    hasTables: false,
+    context: "下記の前提条件および初期データを踏まえ、ROAの変動に対してROEの変動（レバレッジ効果）を大きくさせる要因として、最も適切なものはどれか。",
+    hasTables: true,
+    tables: <TableH30P21 />,
     options: [
       { id: "1", text: "安全余裕率" },
       { id: "2", text: "売上高営業利益率" },
@@ -484,7 +566,7 @@ const QUESTIONS_DATA = [
     options: [
       { id: "1", text: "安全余裕率は、損益分岐点比率の逆数である。" },
       { id: "2", text: "損益分岐点売上高は、固定費を変動費率で除して求められる。" },
-      { id: "3", text: "損益分岐点比率は小さいほど赤字になるリスクが低い。" },
+      { id: "3", text: "損益分岐点比率は小さいほど赤字になるリスクが低下するため好ましい。" },
       { id: "4", text: "目標利益達成のための売上高は、損益分岐点売上高に目標利益を加算して求められる。" }
     ],
     answer: "3",
@@ -500,8 +582,9 @@ const QUESTIONS_DATA = [
     title: "問題 14 直接原価計算による営業利益",
     year: "令和4年 第12問（設問1）",
     type: "計算問題",
-    context: "資料（単価1,000円、販売量800個、1個当たり変動製造費500円、変動販売費100円、固定製造間接費200,000円、固定販管費50,000円）に基づき、直接原価計算上の営業利益を求めよ。",
-    hasTables: false,
+    context: "下記の原価等資料（単価1,000円、販売量800個など）に基づき、直接原価計算上の営業利益を求めよ。",
+    hasTables: true,
+    tables: <TableR4P12 />,
     options: [
       { id: "1", text: "30,000円" },
       { id: "2", text: "0円" },
@@ -523,8 +606,9 @@ const QUESTIONS_DATA = [
     title: "問題 15 損益分岐点売上高の算出",
     year: "令和4年 第12問（設問2）",
     type: "計算問題",
-    context: "問題14と同じ原価資料に基づいて、この工場の「損益分岐点売上高」を算出しなさい。",
-    hasTables: false,
+    context: "下記の原価等資料に基づいて、この工場の「損益分岐点売上高」を算出しなさい。",
+    hasTables: true,
+    tables: <TableR4P12 />,
     options: [
       { id: "1", text: "400,000円" },
       { id: "2", text: "500,000円" },
@@ -544,7 +628,7 @@ const QUESTIONS_DATA = [
     title: "問題 16 安全余裕率の計算（複合情報）",
     year: "平成25年 第8問",
     type: "計算問題",
-    context: "A社の売上高20,000千円、変動製造費用5,000千円、固定製造費用9,000千円、変動販売費3,000千円、固定販売費800千円、一般管理費（全て固定費）1,000千円。この時の安全余裕率を求めよ。",
+    context: "A社の売上高20,000千円、費用は以下の通りであった（一般管理費はすべて固定費）。この時の安全余裕率を求めよ。\n\n・変動製造費用：5,000千円\n・固定製造費用：9,000千円\n・変動販売費：3,000千円\n・固定販売費：800千円\n・一般管理費：1,000千円",
     hasTables: false,
     options: [
       { id: "1", text: "10.0 ％" },
@@ -567,8 +651,9 @@ const QUESTIONS_DATA = [
     title: "問題 17 今期の損益分岐点売上高",
     year: "平成27年 第10問（設問1）",
     type: "計算問題",
-    context: "要約PL（今期売上28,000千円、変動費15,400千円、固定費9,000千円）に基づいて、今期の損益分岐点売上高を計算せよ。",
-    hasTables: false,
+    context: "下記の要約損益計算書に基づいて、今期の損益分岐点売上高として最も適切なものを求めよ。",
+    hasTables: true,
+    tables: <TableH27P10 />,
     options: [
       { id: "1", text: "12,000 千円" },
       { id: "2", text: "16,400 千円" },
@@ -588,8 +673,9 @@ const QUESTIONS_DATA = [
     title: "問題 18 損益分岐点比率の要因分析",
     year: "平成27年 第10問（設問2）",
     type: "CVP分析",
-    context: "問題17の時系列データ（前期売上24,000千円、変動費14,400千円、固定費7,200千円）と比較し、今期の損益分岐点比率の変化理由として最も適切な説明を選べ。",
-    hasTables: false,
+    context: "下記の要約損益計算書における前期と今期のデータ比較から、収益性（損益分岐点比率）に関する記述として最も適切な説明を選べ。",
+    hasTables: true,
+    tables: <TableH27P10 />,
     options: [
       { id: "1", text: "損益分岐点比率が前期よりも悪化したのは、固定費の増加による。" },
       { id: "2", text: "損益分岐点比率が前期よりも悪化したのは、変動費率の低下による。" },
@@ -609,7 +695,20 @@ const QUESTIONS_DATA = [
     year: "令和2年 第21問",
     type: "計算問題",
     context: "G社の要約PLデータ（当期売上2,400万円、変動費960万円、固定費1,200万円）より当期の損益分岐点売上高を算出せよ。",
-    hasTables: false,
+    hasTables: true,
+    tables: (
+      <div className="my-3 text-xs md:text-sm">
+        <table className="w-full text-left border border-gray-200 bg-white">
+          <thead><tr className="bg-gray-100 font-bold border-b"><th className="p-2" colSpan="2">当期 損益計算書要約（単位：万円）</th></tr></thead>
+          <tbody>
+            <tr className="border-b"><td className="p-2 bg-gray-50">売上高</td><td className="p-2 text-right">2,400</td></tr>
+            <tr className="border-b"><td className="p-2 bg-gray-50">変動費</td><td className="p-2 text-right">960</td></tr>
+            <tr className="border-b"><td className="p-2 bg-gray-50">固定費</td><td className="p-2 text-right">1,200</td></tr>
+            <tr className="bg-slate-50 font-bold"><td className="p-2">営業利益</td><td className="p-2 text-right">240</td></tr>
+          </tbody>
+        </table>
+      </div>
+    ),
     options: [
       { id: "1", text: "1,600万円" },
       { id: "2", text: "1,800万円" },
@@ -627,10 +726,24 @@ const QUESTIONS_DATA = [
   {
     id: 20,
     title: "問題 20 目標営業利益達成のための目標売上高",
-    year: "本年(平成30年) 第11問（設問1）",
+    year: "平成30年 第11問（設問1）",
     type: "計算問題",
-    context: "現行PL（売上240,000千円、固定費104,000千円、変動費96,000千円、変動費率40%）。次期の目標営業利益を55,000千円に設定した場合、達成に必要な目標売上高を算出しなさい。",
-    hasTables: false,
+    context: "現行の当期損益計算書（売上240,000千円、固定費104,000千円、変動費96,000千円、変動費率40%）。次期の目標営業利益を55,000千円に設定した場合、達成に必要な目標売上高を算出しなさい。",
+    hasTables: true,
+    tables: (
+      <div className="my-3 text-xs md:text-sm border rounded overflow-hidden bg-white">
+        <table className="w-full text-left">
+          <thead className="bg-gray-100 font-bold"><tr><th className="p-2" colSpan="2">当期損益計算書（参考）</th></tr></thead>
+          <tbody>
+            <tr className="border-b"><td className="p-2 bg-gray-50">売上高</td><td className="p-2">240,000 千円 （単価200円 × 1,200千個）</td></tr>
+            <tr className="border-b"><td className="p-2 bg-gray-50">変動費</td><td className="p-2">96,000 千円 （1個あたり80円 × 1,200千個）</td></tr>
+            <tr className="border-b"><td className="p-2 font-bold">貢献利益</td><td className="p-2 font-bold">144,000 千円</td></tr>
+            <tr className="border-b"><td className="p-2 bg-gray-50">固定費</td><td className="p-2">104,000 千円</td></tr>
+            <tr className="bg-slate-50 font-bold"><td className="p-2">営業利益</td><td className="p-2">40,000 千円</td></tr>
+          </tbody>
+        </table>
+      </div>
+    ),
     options: [
       { id: "1", text: "255,000千円" },
       { id: "2", text: "265,000千円" },
@@ -648,9 +761,9 @@ const QUESTIONS_DATA = [
   {
     id: 21,
     title: "問題 21 利益計画と多要素シミュレーション",
-    year: "本年(平成30年) 第11問（設問2）",
+    year: "平成30年 第11問（設問2）",
     type: "シミュレーション",
-    context: "固定費を2,000千円削減（新:102,000千円）、販売価格を190円に引き下げ、これにより数量が1,400千個へ増加すると予測される場合の、次期予想営業利益を求めよ（※1個当たり変動費80円は不変）。",
+    context: "当期データ（単価200円、1個当たり変動費80円、固定費104,000千円）から、次期計画で固定費を2,000千円削減し、販売価格を190円に引き下げる案を検討している。数量が1,400千個へ増加すると予測される場合、次期予想営業利益を求めよ。",
     hasTables: false,
     options: [
       { id: "1", text: "52,000千円" },
@@ -900,7 +1013,7 @@ export default function App() {
       <header className="bg-indigo-900 text-white shadow-md">
         <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between">
           <div className="flex items-center space-x-2">
-            <Award className="w-6 'h-6 text-yellow-400" />
+            <Award className="w-6 h-6 text-yellow-400" />
             <span className="font-bold tracking-tight text-sm md:text-base">中小企業診断士 過去問選定演習 [経営分析]</span>
           </div>
           {isAuth && (
